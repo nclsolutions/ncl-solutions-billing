@@ -100,8 +100,9 @@
     .stock-tag { padding: 4px 6px; border-radius: 6px; background: #f4f7f4; color: #879188; font-size: 9px; font-weight: 750; white-space: nowrap; }
     .product-name { min-height: 34px; margin: 10px 0 2px; font-size: 12px; font-weight: 750; line-height: 1.35; }
     .product-category { color: #93a097; font-size: 10px; }
-    .product-bottom { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; }
-    .product-price { font-size: 13px; font-weight: 850; white-space: nowrap; }
+    .product-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 48px 29px; align-items: center; gap: 6px; margin-top: 10px; }
+    .product-price { grid-column: 1/-1; font-size: 13px; font-weight: 850; white-space: nowrap; }
+    .add-quantity { width: 100%; min-width: 0; height: 29px; padding: 0 3px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 11px; }
     .add-product { width: 29px; height: 29px; border: 0; border-radius: 8px; background: var(--green-soft); color: var(--green-dark); font-size: 18px; font-weight: 700; }
     .add-product:hover { background: var(--green); color: #fff; }
     .add-product:disabled { cursor: not-allowed; opacity: .4; }
@@ -510,7 +511,7 @@
             <div class="product-top"><div class="product-emoji">${image}</div><span class="stock-tag">${unavailable ? "Out of stock" : `${Number(item.stock)} in stock`}</span></div>
             <div class="product-name">${escapeHTML(item.name)}</div>
             <div class="product-category">${escapeHTML(item.category)}</div>
-            <div class="product-bottom"><span class="product-price">${money(item.price)}</span><button type="button" class="add-product" data-add="${escapeHTML(item.id)}" aria-label="Add ${escapeHTML(item.name)} to bill" ${unavailable ? "disabled" : ""}>+</button></div>
+            <div class="product-bottom"><span class="product-price">${money(item.price)}</span><input class="add-quantity" type="number" min="1" max="${Number(item.stock)}" step="1" value="1" aria-label="Quantity of ${escapeHTML(item.name)} to add"><button type="button" class="add-product" data-add="${escapeHTML(item.id)}" aria-label="Add selected quantity of ${escapeHTML(item.name)} to bill" ${unavailable ? "disabled" : ""}>+</button></div>
           </article>`;
         }).join("") : products.length
           ? `<div class="empty-state"><strong>No products found</strong>Try another search or add a new item.</div>`
@@ -551,15 +552,23 @@
         renderCart();
       }
 
-      function addToCart(id) {
+      function addToCart(id, quantity) {
         const item = products.find((product) => product.id === id);
         if (!item) return;
-        if ((cart[id] || 0) >= item.stock) {
-          showToast("No more stock available for this item.");
-          return;
+        if (!Number.isSafeInteger(quantity) || quantity < 1) {
+          showToast("Enter a whole quantity of at least 1.");
+          return false;
         }
-        cart[id] = (cart[id] || 0) + 1;
+        const remainingStock = Number(item.stock) - (cart[id] || 0);
+        if (quantity > remainingStock) {
+          showToast(remainingStock > 0
+            ? `Only ${remainingStock} more in stock for this item.`
+            : "No more stock available for this item.");
+          return false;
+        }
+        cart[id] = (cart[id] || 0) + quantity;
         renderCart();
+        return true;
       }
 
       function changeQuantity(id, amount) {
@@ -890,7 +899,9 @@
       });
       $("#products").addEventListener("click", (event) => {
         const button = event.target.closest("[data-add]");
-        if (button) addToCart(button.dataset.add);
+        if (!button) return;
+        const quantityInput = button.closest(".product-card").querySelector(".add-quantity");
+        if (addToCart(button.dataset.add, Number(quantityInput.value))) quantityInput.value = "1";
       });
       $("#cart").addEventListener("click", (event) => {
         const button = event.target.closest("[data-qty]");
