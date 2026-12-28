@@ -105,6 +105,12 @@
     .product-category { color: #93a097; font-size: 10px; }
     .product-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 48px 29px; align-items: center; gap: 6px; margin-top: 10px; }
     .product-price { grid-column: 1/-1; font-size: 13px; font-weight: 850; white-space: nowrap; }
+    .product-pricing { grid-column: 1/-1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .product-pricing-item { min-width: 0; padding: 5px 6px; border-radius: 7px; background: #f7faf7; text-align: center; }
+    .product-pricing-label { display: block; color: #879188; font-size: 8px; font-weight: 800; text-transform: uppercase; }
+    .product-pricing-value { display: block; margin-top: 1px; color: #536157; font-size: 10px; font-weight: 850; white-space: nowrap; }
+    .product-pricing-value.profit { color: var(--green-dark); }
+    .product-pricing-value.loss { color: #b42318; }
     .add-quantity { width: 100%; min-width: 0; height: 29px; padding: 0 3px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-size: 11px; }
     .add-product { width: 29px; height: 29px; border: 0; border-radius: 8px; background: var(--green-soft); color: var(--green-dark); font-size: 18px; font-weight: 700; }
     .add-product:hover { background: var(--green); color: #fff; }
@@ -170,6 +176,12 @@
     .image-preview { width: 64px; height: 64px; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; }
     .image-preview[hidden] { display: none; }
     .form-note { margin: 13px 0 16px; color: #8b968d; font-size: 10px; }
+    .price-preview { grid-column: 1/-1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 11px; border: 1px solid #dfe9df; border-radius: 10px; background: #f8fbf8; }
+    .price-preview-item { min-width: 0; }
+    .price-preview-label { display: block; color: #829087; font-size: 9px; font-weight: 750; text-transform: uppercase; }
+    .price-preview-value { display: block; margin-top: 2px; color: #2f3e34; font-size: 12px; font-weight: 850; white-space: nowrap; }
+    .price-preview-value.profit { color: var(--green-dark); }
+    .price-preview-value.loss { color: #b42318; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
     #receipt { display: none; }
 
@@ -246,7 +258,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="shop-status"><span class="online-dot"></span> Shop is ready</div>
-        <div class="sidebar-hint">Your products are saved on this device.</div>
+        <div class="sidebar-hint" id="sync-status">Connecting to live sync...</div>
       </div>
     </aside>
 
@@ -341,7 +353,14 @@
       <form id="product-form">
         <div class="form-grid">
           <div class="form-field full"><label for="item-name">Product name</label><input class="field-input" id="item-name" name="name" required maxlength="60" placeholder="e.g. USB-C Fast Charger"></div>
+          <div class="form-field"><label for="item-cost">Cost price (Rs)</label><input class="field-input" id="item-cost" name="cost" type="number" min="0" step="1" required value="0" placeholder="2000"></div>
           <div class="form-field"><label for="item-price">Selling price (Rs)</label><input class="field-input" id="item-price" name="price" type="number" min="1" step="1" required placeholder="2500"></div>
+          <div class="price-preview" aria-live="polite">
+            <div class="price-preview-item"><span class="price-preview-label">Cost</span><span class="price-preview-value" id="preview-cost">Rs 0</span></div>
+            <div class="price-preview-item"><span class="price-preview-label">Sell</span><span class="price-preview-value" id="preview-price">Rs 0</span></div>
+            <div class="price-preview-item"><span class="price-preview-label">Profit</span><span class="price-preview-value profit" id="preview-profit">Rs 0</span></div>
+            <div class="price-preview-item"><span class="price-preview-label">Margin</span><span class="price-preview-value profit" id="preview-margin">0%</span></div>
+          </div>
           <div class="form-field"><label for="item-stock">Opening stock</label><input class="field-input" id="item-stock" name="stock" type="number" min="0" step="1" required value="10"></div>
           <div class="form-field full">
             <label for="item-image">Product photo (choose from your gallery)</label>
@@ -373,6 +392,9 @@
       const LEGACY_STORE_KEY = "ncl-pos-products-v1";
       const SALES_KEY = "ncl-pos-sales-v1";
       const CUSTOMERS_KEY = "ncl-pos-customers-v1";
+      const SUPABASE_URL = "https://cowgnklwvscotchosktf.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNvd2dua2x3dnNjb3RjaG9za3RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MzAxMDMsImV4cCI6MjExNDEwNjEwM30.a3zRZzHJmZcR2NFSwhEDNbsvLb672oqs2ErZDccLSnU";
+      const SYNC_ROW_ID = "ncl-main-shop";
       const defaultProducts = [];
       const readStore = (key, fallback) => {
         try {
@@ -382,7 +404,10 @@
           return fallback;
         }
       };
-      let products = readStore(STORE_KEY, defaultProducts);
+      let products = readStore(STORE_KEY, defaultProducts).map((product) => ({
+        ...product,
+        cost: Number.isFinite(Number(product.cost)) ? Number(product.cost) : 0
+      }));
       let sales = readStore(SALES_KEY, []);
       let customers = readStore(CUSTOMERS_KEY, []);
       let cart = {};
@@ -392,6 +417,9 @@
       let selectedCategory = "All items";
       let sortAscending = true;
       let toastTimer;
+      let remoteSyncTimer;
+      let remoteSyncInFlight = false;
+      let applyingRemoteState = false;
       const $ = (selector) => document.querySelector(selector);
       const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -407,6 +435,7 @@
         try {
           previous = values.map(([key]) => [key, localStorage.getItem(key)]);
           values.forEach(([key, value]) => localStorage.setItem(key, value));
+          queueRemoteSync();
           return true;
         } catch (error) {
           console.error("Could not save shop data.", error);
@@ -459,6 +488,113 @@
         }
       }
 
+      function setSyncStatus(message, isOnline = true) {
+        const status = $("#sync-status");
+        if (status) {
+          status.textContent = message;
+          status.style.color = isOnline ? "" : "#b42318";
+        }
+      }
+
+      function getLocalSnapshot() {
+        return {
+          products,
+          sales,
+          customers,
+          updatedAt: new Date().toISOString()
+        };
+      }
+
+      function applyRemoteSnapshot(snapshot) {
+        if (!snapshot || typeof snapshot !== "object") return false;
+        applyingRemoteState = true;
+        try {
+          if (Array.isArray(snapshot.products)) {
+            products = snapshot.products.map((product) => ({
+              ...product,
+              cost: Number.isFinite(Number(product.cost)) ? Number(product.cost) : 0
+            }));
+            localStorage.setItem(STORE_KEY, JSON.stringify(products));
+          }
+          if (Array.isArray(snapshot.sales)) {
+            sales = snapshot.sales;
+            localStorage.setItem(SALES_KEY, JSON.stringify(sales));
+          }
+          if (Array.isArray(snapshot.customers)) {
+            customers = snapshot.customers;
+            localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
+          }
+          render();
+          return true;
+        } finally {
+          applyingRemoteState = false;
+        }
+      }
+
+      async function syncFromSupabase(showStatus = true) {
+        if (remoteSyncInFlight) return;
+        remoteSyncInFlight = true;
+        if (showStatus) setSyncStatus("Syncing live data...");
+        try {
+          const response = await fetch(
+            `${SUPABASE_URL}/rest/v1/ncl_app_state?select=data&id=eq.${encodeURIComponent(SYNC_ROW_ID)}&limit=1`,
+            {
+              headers: {
+                apikey: SUPABASE_PUBLISHABLE_KEY,
+                Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+              },
+              cache: "no-store"
+            }
+          );
+          if (!response.ok) throw new Error(`Live sync read failed (${response.status}).`);
+          const rows = await response.json();
+          if (Array.isArray(rows) && rows[0] && rows[0].data) {
+            applyRemoteSnapshot(rows[0].data);
+          } else {
+            await pushLocalStateToSupabase();
+          }
+          setSyncStatus("Live sync active");
+        } catch (error) {
+          console.error("Could not sync live shop data.", error);
+          setSyncStatus("Offline - local changes saved", false);
+        } finally {
+          remoteSyncInFlight = false;
+        }
+      }
+
+      async function pushLocalStateToSupabase() {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/ncl_app_state`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+            Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=minimal"
+          },
+          body: JSON.stringify({
+            id: SYNC_ROW_ID,
+            data: getLocalSnapshot(),
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!response.ok) throw new Error(`Live sync write failed (${response.status}).`);
+      }
+
+      function queueRemoteSync() {
+        if (applyingRemoteState) return;
+        clearTimeout(remoteSyncTimer);
+        setSyncStatus("Saving to live shop...");
+        remoteSyncTimer = setTimeout(async () => {
+          try {
+            await pushLocalStateToSupabase();
+            setSyncStatus("Live sync active");
+          } catch (error) {
+            console.error("Could not save live shop data.", error);
+            setSyncStatus("Offline - local changes saved", false);
+          }
+        }, 350);
+      }
+
       const todayKey = () => new Date().toLocaleDateString("en-CA");
       const totalForCart = () => Object.entries(cart).reduce((sum, [id, quantity]) => {
         const item = products.find((product) => product.id === id);
@@ -466,6 +602,22 @@
       }, 0);
       const cartCount = () => Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
       const currentBillNumber = () => "NCL-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(sales.length + 1).padStart(3, "0");
+      function updatePricePreview() {
+        const cost = Number($("#item-cost").value);
+        const price = Number($("#item-price").value);
+        const safeCost = Number.isFinite(cost) && cost >= 0 ? cost : 0;
+        const safePrice = Number.isFinite(price) && price >= 0 ? price : 0;
+        const profit = safePrice - safeCost;
+        const margin = safeCost > 0 ? (profit / safeCost) * 100 : 0;
+        $("#preview-cost").textContent = money(safeCost);
+        $("#preview-price").textContent = money(safePrice);
+        $("#preview-profit").classList.toggle("profit", profit >= 0);
+        $("#preview-profit").classList.toggle("loss", profit < 0);
+        $("#preview-profit").textContent = profit < 0 ? `-${money(Math.abs(profit))}` : money(profit);
+        $("#preview-margin").classList.toggle("profit", profit >= 0);
+        $("#preview-margin").classList.toggle("loss", profit < 0);
+        $("#preview-margin").textContent = `${margin < 0 ? "-" : ""}${Math.abs(margin).toFixed(1)}%`;
+      }
       const currentCustomer = () => ({
         shopName: $("#shop-name").value.trim(),
         contactName: $("#contact-name").value.trim(),
@@ -566,6 +718,9 @@
         }).sort((a, b) => sortAscending ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
         $("#products").innerHTML = visible.length ? visible.map((item) => {
           const unavailable = item.stock <= 0;
+          const cost = Number(item.cost) || 0;
+          const profit = Number(item.price) - cost;
+          const margin = cost > 0 ? (profit / cost) * 100 : 0;
           const image = typeof item.image === "string" && item.image.startsWith("data:image/jpeg;base64,")
             ? `<img class="product-photo" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}">`
             : escapeHTML(item.emoji || "📱");
@@ -573,7 +728,15 @@
             <div class="product-top"><div class="product-emoji">${image}</div><div class="product-top-actions"><span class="stock-tag">${unavailable ? "Out of stock" : `${Number(item.stock)} in stock`}</span><button type="button" class="remove-product" data-remove="${escapeHTML(item.id)}" aria-label="Remove ${escapeHTML(item.name)} from catalog" title="Remove from catalog">×</button></div></div>
             <div class="product-name">${escapeHTML(item.name)}</div>
             <div class="product-category">${escapeHTML(item.category)}</div>
-            <div class="product-bottom"><span class="product-price">${money(item.price)}</span><input class="add-quantity" type="number" min="1" max="${Number(item.stock)}" step="1" value="1" aria-label="Quantity of ${escapeHTML(item.name)} to add"><button type="button" class="add-product" data-add="${escapeHTML(item.id)}" aria-label="Add selected quantity of ${escapeHTML(item.name)} to bill" ${unavailable ? "disabled" : ""}>+</button></div>
+            <div class="product-bottom">
+              <div class="product-pricing">
+                <div class="product-pricing-item"><span class="product-pricing-label">Cost</span><span class="product-pricing-value">${money(cost)}</span></div>
+                <div class="product-pricing-item"><span class="product-pricing-label">Sell</span><span class="product-pricing-value">${money(item.price)}</span></div>
+                <div class="product-pricing-item"><span class="product-pricing-label">Profit</span><span class="product-pricing-value ${profit < 0 ? "loss" : "profit"}">${profit < 0 ? "-" : ""}${money(Math.abs(profit))}</span></div>
+                <div class="product-pricing-item"><span class="product-pricing-label">Margin</span><span class="product-pricing-value ${profit < 0 ? "loss" : "profit"}">${margin < 0 ? "-" : ""}${Math.abs(margin).toFixed(1)}%</span></div>
+              </div>
+              <input class="add-quantity" type="number" min="1" max="${Number(item.stock)}" step="1" value="1" aria-label="Quantity of ${escapeHTML(item.name)} to add"><button type="button" class="add-product" data-add="${escapeHTML(item.id)}" aria-label="Add selected quantity of ${escapeHTML(item.name)} to bill" ${unavailable ? "disabled" : ""}>+</button>
+            </div>
           </article>`;
         }).join("") : products.length
           ? `<div class="empty-state"><strong>No products found</strong>Try another search or add a new item.</div>`
@@ -956,6 +1119,9 @@
         $("#image-preview").removeAttribute("src");
         $("#image-hint").textContent = "Optional. Choose a photo from your phone or computer.";
         $("#add-modal").hidden = false;
+        $("#item-cost").value = "0";
+        $("#item-price").value = "";
+        updatePricePreview();
         $("#item-name").focus();
       }
       function closeModal() {
@@ -963,6 +1129,9 @@
         $("#add-modal").hidden = true;
         $("#product-form").reset();
         $("#item-stock").value = "10";
+        $("#item-cost").value = "0";
+        $("#item-price").value = "";
+        updatePricePreview();
         $("#image-preview").hidden = true;
         $("#image-preview").removeAttribute("src");
         $("#image-hint").textContent = "Optional. Choose a photo from your phone or computer.";
@@ -1016,6 +1185,8 @@
       $("#open-add").addEventListener("click", openModal);
       $("#close-modal").addEventListener("click", closeModal);
       $("#cancel-modal").addEventListener("click", closeModal);
+      $("#item-cost").addEventListener("input", updatePricePreview);
+      $("#item-price").addEventListener("input", updatePricePreview);
       $("#item-image").addEventListener("change", async (event) => {
         const input = event.currentTarget;
         const file = input.files[0];
@@ -1060,15 +1231,18 @@
         }
         const formData = new FormData(event.currentTarget);
         const name = String(formData.get("name") || "").trim();
+        const cost = Number(formData.get("cost"));
         const price = Number(formData.get("price"));
         const stock = Number(formData.get("stock"));
-        if (!name || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
-          showToast("Enter a product name, valid price, and whole-number stock.");
+        if (!name || !Number.isFinite(cost) || cost < 0 || !Number.isInteger(cost) ||
+            !Number.isFinite(price) || price <= 0 || !Number.isInteger(price) ||
+            !Number.isInteger(stock) || stock < 0) {
+          showToast("Enter a product name, valid cost/selling prices, and whole-number stock.");
           return;
         }
         const product = {
           id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-          name, price, stock,
+          name, cost, price, stock,
           category: String(formData.get("category") || "Other"),
           emoji: String(formData.get("emoji") || "📱"),
           image: pendingImage
@@ -1117,6 +1291,10 @@
       }
 
       render();
+      syncFromSupabase();
+      setInterval(() => {
+        if (!document.hidden) syncFromSupabase(false);
+      }, 3000);
     })();
   </script>
 </body>
