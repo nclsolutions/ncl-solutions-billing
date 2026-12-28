@@ -44,7 +44,7 @@
     .brand-name { font-size: 14px; font-weight: 800; letter-spacing: -.3px; }
     .brand-sub { display: block; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 1.25px; }
     .nav-label { margin: 0 10px 9px; color: #a0aaa2; font-size: 10px; font-weight: 800; letter-spacing: 1.15px; text-transform: uppercase; }
-    .nav-item { display: flex; align-items: center; gap: 12px; margin: 3px 0; padding: 11px 12px; border-radius: 10px; color: #78857b; font-weight: 650; }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 12px; margin: 3px 0; padding: 11px 12px; border: 0; border-radius: 10px; background: transparent; color: #78857b; font-weight: 650; text-align: left; }
     .nav-item.active { color: var(--green-dark); background: var(--green-soft); }
     .nav-icon { width: 19px; text-align: center; font-size: 16px; }
     .sidebar-bottom { margin-top: auto; padding: 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdfb; }
@@ -95,9 +95,12 @@
     .product-card { min-width: 0; position: relative; overflow: hidden; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; transition: border-color .15s, transform .15s, box-shadow .15s; }
     .product-card:hover { transform: translateY(-2px); border-color: #b7dfc2; box-shadow: 0 8px 18px #204a2c0e; }
     .product-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
+    .product-top-actions { display: flex; align-items: center; gap: 4px; }
     .product-emoji { width: 52px; height: 52px; display: grid; place-items: center; overflow: hidden; border-radius: 11px; background: #f4f8f1; font-size: 24px; }
     .product-photo { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
     .stock-tag { padding: 4px 6px; border-radius: 6px; background: #f4f7f4; color: #879188; font-size: 9px; font-weight: 750; white-space: nowrap; }
+    .remove-product { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: #fff1f0; color: #b42318; font-size: 16px; line-height: 1; }
+    .remove-product:hover { background: #ffe0dd; }
     .product-name { min-height: 34px; margin: 10px 0 2px; font-size: 12px; font-weight: 750; line-height: 1.35; }
     .product-category { color: #93a097; font-size: 10px; }
     .product-bottom { display: grid; grid-template-columns: minmax(0, 1fr) 48px 29px; align-items: center; gap: 6px; margin-top: 10px; }
@@ -108,6 +111,19 @@
     .add-product:disabled { cursor: not-allowed; opacity: .4; }
     .empty-state { grid-column: 1/-1; padding: 38px 15px; text-align: center; color: var(--muted); }
     .empty-state strong { display: block; margin-bottom: 4px; color: #536157; }
+    .history-panel { min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 15px; box-shadow: var(--shadow); }
+    .history-summary { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .history-list { display: grid; gap: 11px; }
+    .history-card { padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .history-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .history-bill-number { font-size: 12px; font-weight: 800; }
+    .history-date { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .history-total { white-space: nowrap; font-size: 13px; font-weight: 850; }
+    .history-customer { margin-top: 10px; color: #526056; font-size: 11px; font-weight: 700; }
+    .history-customer-details { margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .history-items { display: grid; gap: 5px; margin: 10px 0 0; padding: 10px 0 0 17px; border-top: 1px solid var(--line); color: #67746a; font-size: 10px; }
+    .history-empty { padding: 42px 15px; text-align: center; color: var(--muted); font-size: 12px; }
+    .history-empty strong { display: block; margin-bottom: 4px; color: #536157; }
 
     .bill-panel { position: sticky; top: 18px; overflow: hidden; }
     .bill-header { padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
@@ -167,7 +183,9 @@
       .app-shell { display: block; padding-bottom: 0; }
       .sidebar { position: static; width: 100%; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
       .brand { padding: 0; }
-      .sidebar .nav-label, .sidebar nav, .sidebar-bottom { display: none; }
+      .sidebar .nav-label, .sidebar-bottom { display: none; }
+      .sidebar nav { display: flex; gap: 5px; margin-top: 10px; }
+      .sidebar .nav-item { justify-content: center; margin: 0; padding: 8px; font-size: 12px; }
       .workspace { padding: 19px 16px 25px; }
       .content-grid { grid-template-columns: 1fr; }
       .bill-panel { position: static; }
@@ -223,9 +241,8 @@
       </div>
       <div class="nav-label">Workspace</div>
       <nav aria-label="Main navigation">
-        <div class="nav-item active"><span class="nav-icon">▦</span> Billing / POS</div>
-        <div class="nav-item"><span class="nav-icon">▤</span> Inventory</div>
-        <div class="nav-item"><span class="nav-icon">◷</span> Sales history</div>
+        <button type="button" class="nav-item active" data-view="billing" aria-current="page"><span class="nav-icon">▦</span> Billing / POS</button>
+        <button type="button" class="nav-item" data-view="history"><span class="nav-icon">◷</span> Sales history</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="shop-status"><span class="online-dot"></span> Shop is ready</div>
@@ -237,7 +254,7 @@
       <header class="topbar">
         <div>
           <div class="eyebrow">Point of sale</div>
-          <h1>Billing desk</h1>
+          <h1 id="workspace-title">Billing desk</h1>
         </div>
         <div class="top-right">
           <div class="today" id="today"></div>
@@ -246,6 +263,7 @@
         </div>
       </header>
 
+      <div id="billing-view">
       <section class="stats" aria-label="Store overview">
         <div class="stat-card">
           <div class="stat-icon">▣</div>
@@ -302,6 +320,15 @@
           </div>
         </aside>
       </div>
+      </div>
+
+      <section class="history-panel" id="history-view" aria-labelledby="history-title" hidden>
+        <div class="section-heading">
+          <div><h2 id="history-title">Sales history</h2><div class="subheading">Completed bills saved in this browser</div></div>
+          <div class="history-summary" id="history-summary"></div>
+        </div>
+        <div class="history-list" id="history-list" aria-live="polite"></div>
+      </section>
     </main>
   </div>
 
@@ -487,6 +514,41 @@
         $("#sales-today").textContent = money(todaysSales);
       }
 
+      function renderHistory() {
+        const totalSales = sales.reduce((sum, sale) => sum + Number(sale.total || 0), 0);
+        $("#history-summary").textContent = `${sales.length} bill${sales.length === 1 ? "" : "s"} · ${money(totalSales)}`;
+        const entries = sales.slice().reverse();
+        $("#history-list").innerHTML = entries.length ? entries.map((sale) => {
+          const date = sale.createdAt ? new Date(sale.createdAt) : null;
+          const dateLabel = date && Number.isFinite(date.getTime())
+            ? date.toLocaleString("en-LK")
+            : sale.dateKey || "Date unavailable";
+          const customer = sale.customer || {};
+          const customerDetails = [customer.contactName, customer.phone].filter(Boolean).join(" · ");
+          const items = Array.isArray(sale.items) ? sale.items : [];
+          return `<article class="history-card">
+            <div class="history-card-header"><div><div class="history-bill-number">${escapeHTML(sale.billNumber || "Completed bill")}</div><div class="history-date">${escapeHTML(dateLabel)}</div></div><div class="history-total">${money(sale.total)}</div></div>
+            <div class="history-customer">${escapeHTML(customer.shopName || "Shop not recorded")}</div>
+            ${customerDetails ? `<div class="history-customer-details">${escapeHTML(customerDetails)}</div>` : ""}
+            ${items.length ? `<ul class="history-items">${items.map((item) => `<li>${escapeHTML(item.name || "Item")} — ${Number(item.quantity) || 0} × ${money(item.price)}</li>`).join("")}</ul>` : ""}
+          </article>`;
+        }).join("") : `<div class="history-empty"><strong>No completed bills yet</strong>Completed sales will appear here.</div>`;
+      }
+
+      function showView(view) {
+        const historyActive = view === "history";
+        $("#billing-view").hidden = historyActive;
+        $("#history-view").hidden = !historyActive;
+        $("#workspace-title").textContent = historyActive ? "Sales history" : "Billing desk";
+        document.querySelectorAll("[data-view]").forEach((button) => {
+          const active = button.dataset.view === view;
+          button.classList.toggle("active", active);
+          if (active) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
+        });
+        if (historyActive) renderHistory();
+      }
+
       function renderFilters() {
         const categories = ["All items", ...new Set(products.map((item) => item.category).filter(Boolean))];
         if (!categories.includes(selectedCategory)) selectedCategory = "All items";
@@ -508,7 +570,7 @@
             ? `<img class="product-photo" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}">`
             : escapeHTML(item.emoji || "📱");
           return `<article class="product-card">
-            <div class="product-top"><div class="product-emoji">${image}</div><span class="stock-tag">${unavailable ? "Out of stock" : `${Number(item.stock)} in stock`}</span></div>
+            <div class="product-top"><div class="product-emoji">${image}</div><div class="product-top-actions"><span class="stock-tag">${unavailable ? "Out of stock" : `${Number(item.stock)} in stock`}</span><button type="button" class="remove-product" data-remove="${escapeHTML(item.id)}" aria-label="Remove ${escapeHTML(item.name)} from catalog" title="Remove from catalog">×</button></div></div>
             <div class="product-name">${escapeHTML(item.name)}</div>
             <div class="product-category">${escapeHTML(item.category)}</div>
             <div class="product-bottom"><span class="product-price">${money(item.price)}</span><input class="add-quantity" type="number" min="1" max="${Number(item.stock)}" step="1" value="1" aria-label="Quantity of ${escapeHTML(item.name)} to add"><button type="button" class="add-product" data-add="${escapeHTML(item.id)}" aria-label="Add selected quantity of ${escapeHTML(item.name)} to bill" ${unavailable ? "disabled" : ""}>+</button></div>
@@ -550,6 +612,7 @@
         renderFilters();
         renderProducts();
         renderCart();
+        renderHistory();
       }
 
       function addToCart(id, quantity) {
@@ -569,6 +632,25 @@
         cart[id] = (cart[id] || 0) + quantity;
         renderCart();
         return true;
+      }
+
+      function removeProduct(id) {
+        const item = products.find((product) => product.id === id);
+        if (!item) return;
+        if (cart[id]) {
+          showToast("Remove this item from the current bill before deleting it.");
+          return;
+        }
+        if (!window.confirm(`Remove "${item.name}" from the catalog? Completed bill history will be kept.`)) return;
+        const previousProducts = products;
+        products = products.filter((product) => product.id !== id);
+        if (!save()) {
+          products = previousProducts;
+          render();
+          return;
+        }
+        render();
+        showToast(`${item.name} removed. Completed bill history was kept.`);
       }
 
       function changeQuantity(id, amount) {
@@ -847,6 +929,7 @@
             billNumber: data.billNumber,
             total: data.total,
             dateKey: todayKey(),
+            createdAt: new Date().toISOString(),
             customer: data.customer,
             items: data.billItems.map(({ item, quantity }) => ({ name: item.name, quantity, price: item.price }))
           });
@@ -890,6 +973,9 @@
 
       $("#today").textContent = new Date().toLocaleDateString("en-LK", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
       $("#bill-date").textContent = new Date().toLocaleString("en-LK", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+      document.querySelectorAll("[data-view]").forEach((button) => {
+        button.addEventListener("click", () => showView(button.dataset.view));
+      });
       $("#filters").addEventListener("click", (event) => {
         const button = event.target.closest("[data-category]");
         if (!button) return;
@@ -898,6 +984,11 @@
         renderProducts();
       });
       $("#products").addEventListener("click", (event) => {
+        const removeButton = event.target.closest("[data-remove]");
+        if (removeButton) {
+          removeProduct(removeButton.dataset.remove);
+          return;
+        }
         const button = event.target.closest("[data-add]");
         if (!button) return;
         const quantityInput = button.closest(".product-card").querySelector(".add-quantity");
