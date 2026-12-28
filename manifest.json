@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "NCL Solutions Shop Billing",
+  "short_name": "NCL Billing",
+  "description": "NCL Solutions mobile accessories shop billing, customer and stock system.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f8f2",
+  "theme_color": "#f5f8f2",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

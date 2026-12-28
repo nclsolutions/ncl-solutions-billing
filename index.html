@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8f2">
+  <meta name="description" content="NCL Solutions mobile accessories shop billing and stock system">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/app-icon.png">
+  <title>NCL Solutions | Billing</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17231d;
+      --muted: #829087;
+      --line: #e8eee8;
+      --surface: #fff;
+      --canvas: #f5f8f4;
+      --green: #159447;
+      --green-dark: #08733a;
+      --green-soft: #eaf7ed;
+      --lime: #c9df22;
+      --shadow: 0 12px 36px rgba(30, 55, 37, .07);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; padding: 25px 16px;
+      background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 29px; }
+    .brand-mark { width: 46px; height: 36px; object-fit: contain; }
+    .brand-name { font-size: 14px; font-weight: 800; letter-spacing: -.3px; }
+    .brand-sub { display: block; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 1.25px; }
+    .nav-label { margin: 0 10px 9px; color: #a0aaa2; font-size: 10px; font-weight: 800; letter-spacing: 1.15px; text-transform: uppercase; }
+    .nav-item { display: flex; align-items: center; gap: 12px; margin: 3px 0; padding: 11px 12px; border-radius: 10px; color: #78857b; font-weight: 650; }
+    .nav-item.active { color: var(--green-dark); background: var(--green-soft); }
+    .nav-icon { width: 19px; text-align: center; font-size: 16px; }
+    .sidebar-bottom { margin-top: auto; padding: 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdfb; }
+    .shop-status { display: flex; align-items: center; gap: 7px; color: #56645a; font-size: 12px; font-weight: 700; }
+    .online-dot { width: 8px; height: 8px; border-radius: 50%; background: #37b966; box-shadow: 0 0 0 3px #37b96620; }
+    .sidebar-hint { margin-top: 6px; color: var(--muted); font-size: 11px; }
+
+    .workspace { min-width: 0; padding: 25px 28px 30px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 25px; }
+    .eyebrow { color: var(--green); font-size: 10px; font-weight: 850; letter-spacing: 1.35px; text-transform: uppercase; }
+    h1 { margin: 3px 0 0; font-size: clamp(22px, 2.2vw, 29px); line-height: 1.15; letter-spacing: -1.05px; }
+    .top-right { display: flex; align-items: center; gap: 16px; }
+    .today { color: #7a867d; font-size: 12px; white-space: nowrap; }
+    .logo-frame { width: 116px; height: 50px; padding: 4px; display: grid; place-items: center; overflow: hidden; background: white; border: 1px solid var(--line); border-radius: 10px; }
+    .logo-frame img { width: 100%; height: 100%; object-fit: contain; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
+    .stat-card { min-height: 87px; display: flex; align-items: center; gap: 12px; padding: 15px 17px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; }
+    .stat-icon { flex: 0 0 37px; width: 37px; height: 37px; display: grid; place-items: center; border-radius: 11px; background: var(--green-soft); font-size: 17px; }
+    .stat-label { color: var(--muted); font-size: 11px; font-weight: 650; }
+    .stat-value { margin-top: 2px; font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1fr) 336px; align-items: start; gap: 17px; }
+    .catalog, .bill-panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 15px; box-shadow: var(--shadow); }
+    .catalog { padding: 20px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    h2 { margin: 0; font-size: 16px; letter-spacing: -.35px; }
+    .subheading { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .primary-btn, .secondary-btn, .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 9px; font-weight: 750;
+    }
+    .primary-btn { min-height: 39px; padding: 0 13px; background: var(--green); color: #fff; box-shadow: 0 4px 10px #15944726; }
+    .primary-btn:hover { background: var(--green-dark); }
+    .secondary-btn { min-height: 36px; padding: 0 11px; background: #f3f6f3; color: #5a685e; }
+    .secondary-btn:hover { background: #eaf0ea; }
+    .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 13px; }
+    .search-wrap { position: relative; flex: 1; }
+    .search-symbol { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: #94a097; }
+    .search-input, .field-input, .field-select {
+      width: 100%; min-height: 39px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px;
+      outline: none; background: #fff; color: var(--ink);
+    }
+    .search-input { padding-left: 35px; }
+    .search-input:focus, .field-input:focus, .field-select:focus { border-color: #69ba83; box-shadow: 0 0 0 3px #15944712; }
+    .filters { display: flex; gap: 7px; overflow-x: auto; padding: 1px 0 13px; scrollbar-width: thin; }
+    .filter-chip { flex: 0 0 auto; padding: 7px 11px; border: 1px solid var(--line); border-radius: 20px; background: #fff; color: #738077; font-size: 11px; font-weight: 700; }
+    .filter-chip.selected { border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
+    .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+    .product-card { min-width: 0; position: relative; overflow: hidden; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; transition: border-color .15s, transform .15s, box-shadow .15s; }
+    .product-card:hover { transform: translateY(-2px); border-color: #b7dfc2; box-shadow: 0 8px 18px #204a2c0e; }
+    .product-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
+    .product-emoji { width: 37px; height: 37px; display: grid; place-items: center; border-radius: 11px; background: #f4f8f1; font-size: 20px; }
+    .stock-tag { padding: 4px 6px; border-radius: 6px; background: #f4f7f4; color: #879188; font-size: 9px; font-weight: 750; white-space: nowrap; }
+    .product-name { min-height: 34px; margin: 10px 0 2px; font-size: 12px; font-weight: 750; line-height: 1.35; }
+    .product-category { color: #93a097; font-size: 10px; }
+    .product-bottom { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; }
+    .product-price { font-size: 13px; font-weight: 850; white-space: nowrap; }
+    .add-product { width: 29px; height: 29px; border: 0; border-radius: 8px; background: var(--green-soft); color: var(--green-dark); font-size: 18px; font-weight: 700; }
+    .add-product:hover { background: var(--green); color: #fff; }
+    .add-product:disabled { cursor: not-allowed; opacity: .4; }
+    .empty-state { grid-column: 1/-1; padding: 38px 15px; text-align: center; color: var(--muted); }
+    .empty-state strong { display: block; margin-bottom: 4px; color: #536157; }
+
+    .bill-panel { position: sticky; top: 18px; overflow: hidden; }
+    .bill-header { padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
+    .bill-title-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .bill-number { color: var(--muted); font-size: 10px; font-weight: 650; }
+    .customer-fields { display: grid; gap: 8px; margin-top: 13px; }
+    .customer-fields .field-input { min-height: 36px; font-size: 11px; }
+    .customer-fields .field-input::placeholder { color: #a0aaa2; }
+    .customer-hint { color: #94a097; font-size: 9px; }
+    .bill-body { max-height: 330px; min-height: 180px; overflow-y: auto; padding: 5px 18px; }
+    .bill-empty { height: 170px; display: grid; place-items: center; text-align: center; color: #a0aaa2; font-size: 11px; }
+    .bill-empty span { display: block; margin-bottom: 7px; font-size: 28px; }
+    .cart-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px 0; border-bottom: 1px solid #f0f3f0; }
+    .cart-item-name { overflow: hidden; color: #3b493f; font-size: 11px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .cart-item-price { margin-top: 3px; color: #8a958c; font-size: 10px; }
+    .cart-row-right { text-align: right; }
+    .cart-line-total { font-size: 11px; font-weight: 800; }
+    .qty-control { display: inline-flex; align-items: center; gap: 8px; margin-top: 5px; }
+    .qty-control button { width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: #66736a; line-height: 1; }
+    .qty-control button:hover { border-color: #8ec99d; color: var(--green-dark); }
+    .qty-control span { min-width: 10px; font-size: 10px; font-weight: 700; text-align: center; }
+    .bill-summary { padding: 13px 18px 17px; border-top: 1px solid var(--line); background: #fcfdfc; }
+    .summary-line { display: flex; justify-content: space-between; margin: 6px 0; color: #7d8980; font-size: 11px; }
+    .summary-line.total { margin: 12px 0 13px; padding-top: 11px; border-top: 1px dashed #dfe7df; color: var(--ink); font-size: 15px; font-weight: 850; }
+    .bill-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .bill-actions button { min-height: 40px; font-size: 11px; }
+    .footnote { margin-top: 10px; color: #a0aaa2; font-size: 9px; text-align: center; }
+    .install-btn { min-height: 34px; padding: 0 10px; border: 1px solid #dce9dd; border-radius: 9px; background: #fff; color: var(--green-dark); font-size: 11px; font-weight: 750; }
+    .install-btn[hidden] { display: none; }
+    .toast { position: fixed; z-index: 20; right: 22px; bottom: 22px; max-width: calc(100vw - 44px); padding: 11px 15px; transform: translateY(15px); opacity: 0; pointer-events: none; border-radius: 10px; background: #1d2b21; color: #fff; font-size: 12px; box-shadow: 0 8px 25px #14271a30; transition: .2s ease; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .modal-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 15px; background: #15241b80; }
+    .modal-backdrop[hidden] { display: none; }
+    .modal { width: min(440px, 100%); padding: 22px; border-radius: 16px; background: #fff; box-shadow: 0 24px 70px #11251940; }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .modal-head h2 { font-size: 18px; }
+    .close-btn { width: 30px; height: 30px; border: 0; border-radius: 8px; background: #f3f6f3; color: #738077; font-size: 18px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .form-field { min-width: 0; }
+    .form-field.full { grid-column: 1/-1; }
+    .form-field label { display: block; margin-bottom: 5px; color: #526056; font-size: 11px; font-weight: 750; }
+    .field-input, .field-select { min-height: 40px; font-size: 12px; }
+    .form-note { margin: 13px 0 16px; color: #8b968d; font-size: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    #receipt { display: none; }
+
+    @media (max-width: 1100px) {
+      .app-shell { grid-template-columns: 185px minmax(0, 1fr); }
+      .workspace { padding-right: 18px; padding-left: 18px; }
+      .content-grid { grid-template-columns: minmax(0, 1fr) 310px; gap: 12px; }
+      .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .app-shell { display: block; padding-bottom: 0; }
+      .sidebar { position: static; width: 100%; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0; }
+      .sidebar .nav-label, .sidebar nav, .sidebar-bottom { display: none; }
+      .workspace { padding: 19px 16px 25px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .bill-panel { position: static; }
+      .bill-body { max-height: 250px; }
+      .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 540px) {
+      .workspace { padding-right: 12px; padding-left: 12px; }
+      .topbar { align-items: flex-start; margin-bottom: 16px; }
+      .top-right { align-items: flex-end; flex-direction: column-reverse; gap: 5px; }
+      .logo-frame { width: 94px; height: 39px; }
+      .today { font-size: 10px; }
+      .install-btn { min-height: 29px; font-size: 10px; }
+      .stats { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+      .stat-card { min-height: 69px; padding: 10px; gap: 8px; }
+      .stat-icon { flex-basis: 31px; width: 31px; height: 31px; font-size: 14px; }
+      .stat-label { font-size: 9px; }
+      .stat-value { font-size: 14px; }
+      .stats .stat-card:last-child { grid-column: 1/-1; }
+      .catalog { padding: 14px 11px; }
+      .section-heading { align-items: flex-start; }
+      .section-heading .primary-btn { min-height: 35px; padding: 0 9px; font-size: 11px; }
+      .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .product-card { padding: 10px; }
+      .toolbar { gap: 6px; }
+      .toolbar .secondary-btn { width: 39px; padding: 0; font-size: 0; }
+      .toolbar .secondary-btn::first-letter { font-size: 14px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-field.full { grid-column: auto; }
+    }
+    @media print {
+      @page { margin: 12mm; }
+      body { min-width: 0; background: #fff; }
+      body * { visibility: hidden !important; }
+      #receipt, #receipt * { visibility: visible !important; }
+      #receipt { position: absolute; inset: 0 auto auto 0; display: block !important; width: 76mm; padding: 0; color: #111; font: 12px/1.4 "Courier New", monospace; }
+      #receipt .receipt-logo { display: block; width: 38mm; height: auto; margin: 0 auto 5mm; }
+      #receipt h2 { margin: 0; font: 700 16px/1.3 Arial, sans-serif; text-align: center; }
+      #receipt .receipt-center { text-align: center; }
+      #receipt .receipt-divider { margin: 8px 0; border-top: 1px dashed #555; }
+      #receipt .receipt-row { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0; }
+      #receipt .receipt-item { margin: 7px 0; }
+      #receipt .receipt-small { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-mark" src="assets/ncl-logo.jpg" alt="NCL Solutions logo">
+        <div class="brand-name">NCL Solutions<span class="brand-sub">ACCESSORIES WHOLESALE</span></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav aria-label="Main navigation">
+        <div class="nav-item active"><span class="nav-icon">▦</span> Billing / POS</div>
+        <div class="nav-item"><span class="nav-icon">▤</span> Inventory</div>
+        <div class="nav-item"><span class="nav-icon">◷</span> Sales history</div>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="shop-status"><span class="online-dot"></span> Shop is ready</div>
+        <div class="sidebar-hint">Your products are saved on this device.</div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">Point of sale</div>
+          <h1>Billing desk</h1>
+        </div>
+        <div class="top-right">
+          <div class="today" id="today"></div>
+          <div class="logo-frame"><img src="assets/ncl-logo.jpg" alt="NCL Solutions logo"></div>
+          <button type="button" class="install-btn" id="install-app">＋ Install app</button>
+        </div>
+      </header>
+
+      <section class="stats" aria-label="Store overview">
+        <div class="stat-card">
+          <div class="stat-icon">▣</div>
+          <div><div class="stat-label">Products in store</div><div class="stat-value" id="product-count">0</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">▤</div>
+          <div><div class="stat-label">Items in this bill</div><div class="stat-value" id="bill-count">0</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">↗</div>
+          <div><div class="stat-label">Today's sales</div><div class="stat-value" id="sales-today">Rs 0</div></div>
+        </div>
+      </section>
+
+      <div class="content-grid">
+        <section class="catalog" aria-labelledby="catalog-title">
+          <div class="section-heading">
+            <div><h2 id="catalog-title">Product catalog</h2><div class="subheading">Select an item to add it to the bill</div></div>
+            <button type="button" class="primary-btn" id="open-add"><span>＋</span> Add item</button>
+          </div>
+          <div class="toolbar">
+            <div class="search-wrap"><span class="search-symbol">⌕</span><input id="search" class="search-input" type="search" placeholder="Search products..." autocomplete="off" aria-label="Search products"></div>
+            <button class="secondary-btn" id="sort-btn" type="button" title="Sort by name">↕ Sort</button>
+          </div>
+          <div class="filters" id="filters" aria-label="Filter by category"></div>
+          <div class="product-grid" id="products"></div>
+        </section>
+
+        <aside class="bill-panel" aria-label="Current bill">
+          <div class="bill-header">
+            <div class="bill-title-row"><h2>Current bill</h2><span class="bill-number" id="bill-number"></span></div>
+            <div class="subheading" id="bill-date"></div>
+            <div class="customer-fields">
+              <input class="field-input" id="shop-name" type="text" list="customer-list" maxlength="70" placeholder="Search / enter shop name" autocomplete="off" aria-label="Shop name">
+              <datalist id="customer-list"></datalist>
+              <input class="field-input" id="contact-name" type="text" maxlength="60" placeholder="Contact person (optional)" aria-label="Contact person">
+              <input class="field-input" id="whatsapp-number" type="tel" inputmode="tel" maxlength="20" placeholder="WhatsApp number (e.g. +94 77 123 4567)" aria-label="WhatsApp number">
+              <div class="customer-hint">Saved shops appear here when you start typing their name.</div>
+            </div>
+          </div>
+          <div class="bill-body" id="cart"></div>
+          <div class="bill-summary">
+            <div class="summary-line"><span>Subtotal</span><span id="subtotal">Rs 0</span></div>
+            <div class="summary-line"><span>Discount</span><span id="discount-display">Rs 0</span></div>
+            <div class="summary-line total"><span>Total</span><span id="total">Rs 0</span></div>
+            <div class="bill-actions">
+              <button type="button" class="secondary-btn" id="print-draft">Print</button>
+              <button type="button" class="secondary-btn" id="download-pdf">Download PDF</button>
+              <button type="button" class="secondary-btn" id="whatsapp-bill">WhatsApp PDF</button>
+              <button type="button" class="primary-btn" id="complete-sale">Complete &amp; Print</button>
+            </div>
+            <div class="footnote">Thank you for shopping with NCL Solutions</div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="add-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <div><h2 id="modal-title">Add a product</h2><div class="subheading">Add any accessory to your catalog</div></div>
+        <button type="button" class="close-btn" id="close-modal" aria-label="Close">×</button>
+      </div>
+      <form id="product-form">
+        <div class="form-grid">
+          <div class="form-field full"><label for="item-name">Product name</label><input class="field-input" id="item-name" name="name" required maxlength="60" placeholder="e.g. USB-C Fast Charger"></div>
+          <div class="form-field"><label for="item-price">Selling price (Rs)</label><input class="field-input" id="item-price" name="price" type="number" min="1" step="1" required placeholder="2500"></div>
+          <div class="form-field"><label for="item-stock">Opening stock</label><input class="field-input" id="item-stock" name="stock" type="number" min="0" step="1" required value="10"></div>
+          <div class="form-field"><label for="item-category">Category</label>
+            <select class="field-select" id="item-category" name="category">
+              <option>Chargers</option><option>Cables</option><option>Audio</option><option>Cases</option><option>Screen protectors</option><option>Power banks</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-field"><label for="item-emoji">Product icon</label>
+            <select class="field-select" id="item-emoji" name="emoji">
+              <option value="🔌">🔌 Charger</option><option value="🔋">🔋 Power bank</option><option value="🎧">🎧 Audio</option><option value="📱">📱 Case / glass</option><option value="🔗">🔗 Cable</option><option value="⌚">⌚ Wearable</option><option value="🛠️">🛠️ Other</option>
+            </select>
+          </div>
+        </div>
+        <p class="form-note">Your products are stored locally in this browser on this device.</p>
+        <div class="modal-actions"><button type="button" class="secondary-btn" id="cancel-modal">Cancel</button><button type="submit" class="primary-btn">Save product</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="receipt" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      const STORE_KEY = "ncl-pos-products-v1";
+      const SALES_KEY = "ncl-pos-sales-v1";
+      const CUSTOMERS_KEY = "ncl-pos-customers-v1";
+      const defaultProducts = [
+        { id: "p1", name: "20W USB-C Fast Charger", category: "Chargers", price: 3500, stock: 12, emoji: "🔌" },
+        { id: "p2", name: "Type-C to Type-C Cable", category: "Cables", price: 1200, stock: 24, emoji: "🔗" },
+        { id: "p3", name: "Wireless Earbuds", category: "Audio", price: 6500, stock: 8, emoji: "🎧" },
+        { id: "p4", name: "Clear Phone Case", category: "Cases", price: 1800, stock: 15, emoji: "📱" },
+        { id: "p5", name: "9D Tempered Glass", category: "Screen protectors", price: 1000, stock: 20, emoji: "📱" },
+        { id: "p6", name: "10,000mAh Power Bank", category: "Power banks", price: 7500, stock: 6, emoji: "🔋" },
+        { id: "p7", name: "Lightning Charging Cable", category: "Cables", price: 1500, stock: 18, emoji: "🔗" },
+        { id: "p8", name: "Car Phone Holder", category: "Other", price: 2200, stock: 9, emoji: "🛠️" },
+        { id: "p9", name: "Bluetooth Neckband", category: "Audio", price: 4800, stock: 7, emoji: "🎧" }
+      ];
+      const readStore = (key, fallback) => {
+        try {
+          const value = JSON.parse(localStorage.getItem(key));
+          return Array.isArray(value) ? value : fallback;
+        } catch {
+          return fallback;
+        }
+      };
+      let products = readStore(STORE_KEY, defaultProducts);
+      let sales = readStore(SALES_KEY, []);
+      let customers = readStore(CUSTOMERS_KEY, []);
+      let cart = {};
+      let selectedCategory = "All items";
+      let sortAscending = true;
+      let toastTimer;
+      const $ = (selector) => document.querySelector(selector);
+      const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+      const money = (amount) => "Rs " + Number(amount || 0).toLocaleString("en-LK");
+      const save = () => {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(products));
+          localStorage.setItem(SALES_KEY, JSON.stringify(sales));
+          localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
+        } catch {
+          showToast("Could not save changes in this browser.");
+        }
+      };
+      const showToast = (message) => {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+      };
+      const todayKey = () => new Date().toLocaleDateString("en-CA");
+      const totalForCart = () => Object.entries(cart).reduce((sum, [id, quantity]) => {
+        const item = products.find((product) => product.id === id);
+        return sum + (item ? item.price * quantity : 0);
+      }, 0);
+      const cartCount = () => Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
+      const currentBillNumber = () => "NCL-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(sales.length + 1).padStart(3, "0");
+      const currentCustomer = () => ({
+        shopName: $("#shop-name").value.trim(),
+        contactName: $("#contact-name").value.trim(),
+        phone: $("#whatsapp-number").value.trim()
+      });
+
+      function renderCustomerOptions() {
+        $("#customer-list").innerHTML = customers
+          .slice().sort((a, b) => a.shopName.localeCompare(b.shopName))
+          .map((customer) => `<option value="${escapeHTML(customer.shopName)}" label="${escapeHTML([customer.contactName, customer.phone].filter(Boolean).join(" · "))}"></option>`)
+          .join("");
+      }
+
+      function rememberCustomer(customer) {
+        if (!customer.shopName && !customer.phone) return;
+        const key = customer.phone.replace(/\D/g, "") || customer.shopName.toLowerCase();
+        const shopKey = customer.shopName.toLowerCase();
+        const phoneKey = customer.phone.replace(/\D/g, "");
+        const existing = customers.findIndex((saved) =>
+          (shopKey && saved.shopName.toLowerCase() === shopKey) ||
+          (phoneKey && saved.phone && saved.phone.replace(/\D/g, "") === phoneKey)
+        );
+        const record = { ...customer, id: existing < 0 ? "c" + Date.now().toString(36) : customers[existing].id };
+        if (existing < 0) customers.push(record);
+        else customers[existing] = record;
+      }
+
+      function fillSavedCustomer() {
+        const shopName = $("#shop-name").value.trim().toLowerCase();
+        const phone = $("#shop-name").value.replace(/\D/g, "");
+        const customer = customers.find((saved) =>
+          saved.shopName.toLowerCase() === shopName ||
+          (phone.length >= 8 && saved.phone && saved.phone.replace(/\D/g, "") === phone)
+        );
+        if (!customer) return;
+        $("#shop-name").value = customer.shopName;
+        $("#contact-name").value = customer.contactName || "";
+        $("#whatsapp-number").value = customer.phone || "";
+        showToast("Saved shop details loaded.");
+      }
+
+      function renderStats() {
+        $("#product-count").textContent = products.length.toLocaleString("en-LK");
+        $("#bill-count").textContent = cartCount().toLocaleString("en-LK");
+        const todaysSales = sales.filter((sale) => sale.dateKey === todayKey()).reduce((sum, sale) => sum + sale.total, 0);
+        $("#sales-today").textContent = money(todaysSales);
+      }
+
+      function renderFilters() {
+        const categories = ["All items", ...new Set(products.map((item) => item.category).filter(Boolean))];
+        if (!categories.includes(selectedCategory)) selectedCategory = "All items";
+        $("#filters").innerHTML = categories.map((category) =>
+          `<button type="button" class="filter-chip${category === selectedCategory ? " selected" : ""}" data-category="${escapeHTML(category)}">${escapeHTML(category)}</button>`
+        ).join("");
+      }
+
+      function renderProducts() {
+        const query = $("#search").value.trim().toLowerCase();
+        const visible = products.filter((item) => {
+          const matchesCategory = selectedCategory === "All items" || item.category === selectedCategory;
+          const matchesQuery = (item.name + " " + item.category).toLowerCase().includes(query);
+          return matchesCategory && matchesQuery;
+        }).sort((a, b) => sortAscending ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
+        $("#products").innerHTML = visible.length ? visible.map((item) => {
+          const unavailable = item.stock <= 0;
+          return `<article class="product-card">
+            <div class="product-top"><div class="product-emoji">${escapeHTML(item.emoji || "📱")}</div><span class="stock-tag">${unavailable ? "Out of stock" : `${Number(item.stock)} in stock`}</span></div>
+            <div class="product-name">${escapeHTML(item.name)}</div>
+            <div class="product-category">${escapeHTML(item.category)}</div>
+            <div class="product-bottom"><span class="product-price">${money(item.price)}</span><button type="button" class="add-product" data-add="${escapeHTML(item.id)}" aria-label="Add ${escapeHTML(item.name)} to bill" ${unavailable ? "disabled" : ""}>+</button></div>
+          </article>`;
+        }).join("") : `<div class="empty-state"><strong>No products found</strong>Try another search or add a new item.</div>`;
+      }
+
+      function renderCart() {
+        const entries = Object.entries(cart).filter(([, quantity]) => quantity > 0);
+        $("#bill-number").textContent = currentBillNumber();
+        $("#cart").innerHTML = entries.length ? entries.map(([id, quantity]) => {
+          const item = products.find((product) => product.id === id);
+          if (!item) return "";
+          return `<div class="cart-row">
+            <div><div class="cart-item-name">${escapeHTML(item.name)}</div><div class="cart-item-price">${money(item.price)} each</div>
+              <div class="qty-control"><button type="button" data-qty="${escapeHTML(id)}" data-change="-1" aria-label="Decrease quantity">−</button><span>${quantity}</span><button type="button" data-qty="${escapeHTML(id)}" data-change="1" aria-label="Increase quantity">+</button></div>
+            </div>
+            <div class="cart-row-right"><div class="cart-line-total">${money(item.price * quantity)}</div></div>
+          </div>`;
+        }).join("") : `<div class="bill-empty"><div><span>🧾</span>Your bill is empty<br>Tap a product to get started</div></div>`;
+        const total = totalForCart();
+        $("#subtotal").textContent = money(total);
+        $("#total").textContent = money(total);
+        $("#discount-display").textContent = money(0);
+        $("#complete-sale").disabled = entries.length === 0;
+        $("#print-draft").disabled = entries.length === 0;
+        $("#download-pdf").disabled = entries.length === 0;
+        $("#whatsapp-bill").disabled = entries.length === 0;
+        ["complete-sale", "print-draft", "download-pdf", "whatsapp-bill"].forEach((id) => {
+          $("#" + id).style.opacity = entries.length ? "1" : ".55";
+        });
+        renderStats();
+      }
+
+      function render() {
+        renderCustomerOptions();
+        renderFilters();
+        renderProducts();
+        renderCart();
+      }
+
+      function addToCart(id) {
+        const item = products.find((product) => product.id === id);
+        if (!item) return;
+        if ((cart[id] || 0) >= item.stock) {
+          showToast("No more stock available for this item.");
+          return;
+        }
+        cart[id] = (cart[id] || 0) + 1;
+        renderCart();
+      }
+
+      function changeQuantity(id, amount) {
+        const item = products.find((product) => product.id === id);
+        if (!item) return;
+        const nextQuantity = (cart[id] || 0) + amount;
+        if (nextQuantity > item.stock) {
+          showToast("Quantity cannot be more than available stock.");
+          return;
+        }
+        if (nextQuantity <= 0) delete cart[id];
+        else cart[id] = nextQuantity;
+        renderCart();
+      }
+
+      function prepareReceipt(billNumber, billItems, total, completed, customer) {
+        const now = new Date();
+        const itemRows = billItems.map(({ item, quantity }) => `
+          <div class="receipt-item">
+            <div>${escapeHTML(item.name)}</div>
+            <div class="receipt-row receipt-small"><span>${quantity} × ${money(item.price)}</span><span>${money(quantity * item.price)}</span></div>
+          </div>`).join("");
+        $("#receipt").innerHTML = `
+          <img class="receipt-logo" src="assets/ncl-logo.jpg" alt="NCL Solutions">
+          <h2>NCL SOLUTIONS</h2>
+          <div class="receipt-center receipt-small">ONLINE MOBILE PHONE STORE</div>
+          <div class="receipt-divider"></div>
+          <div>Bill: ${escapeHTML(billNumber)}</div>
+          <div>Date: ${escapeHTML(now.toLocaleString("en-LK"))}</div>
+          ${customer.shopName ? `<div>Shop: ${escapeHTML(customer.shopName)}</div>` : ""}
+          ${customer.contactName ? `<div>Contact: ${escapeHTML(customer.contactName)}</div>` : ""}
+          ${customer.phone ? `<div>WhatsApp: ${escapeHTML(customer.phone)}</div>` : ""}
+          <div class="receipt-divider"></div>
+          ${itemRows}
+          <div class="receipt-divider"></div>
+          <div class="receipt-row"><strong>${completed ? "TOTAL PAID" : "TOTAL"}</strong><strong>${money(total)}</strong></div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-center">Thank you for shopping with us!</div>
+          <div class="receipt-center receipt-small">NCL Solutions · Mobile Accessories</div>`;
+      }
+
+      function getBillData() {
+        const billItems = Object.entries(cart).map(([id, quantity]) => ({
+          item: products.find((product) => product.id === id), quantity
+        })).filter((entry) => entry.item);
+        return {
+          billItems,
+          total: totalForCart(),
+          billNumber: currentBillNumber(),
+          customer: currentCustomer()
+        };
+      }
+
+      function drawInvoicePage(pageIndex, pageCount, data, logo) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1240;
+        canvas.height = 1754;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("This browser cannot create a PDF page.");
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = "#17231d";
+        context.textBaseline = "alphabetic";
+        if (pageIndex === 0) {
+          context.drawImage(logo, 355, 14, 530, 376);
+          context.textAlign = "center";
+          context.font = "700 28px Arial, sans-serif";
+          context.fillText("WHOLESALE BILL", 620, 425);
+          context.textAlign = "left";
+        } else {
+          context.font = "700 30px Arial, sans-serif";
+          context.fillText("NCL SOLUTIONS - WHOLESALE BILL", 80, 110);
+        }
+        context.font = "700 25px Arial, sans-serif";
+        context.fillText(`Bill: ${data.billNumber}`, 80, 485);
+        context.font = "22px Arial, sans-serif";
+        context.fillText(`Date: ${new Date().toLocaleString("en-LK")}`, 80, 525);
+        let customerY = 565;
+        const customer = data.customer;
+        for (const [label, value] of [
+          ["Shop", customer.shopName],
+          ["Contact", customer.contactName],
+          ["WhatsApp", customer.phone]
+        ]) {
+          if (!value) continue;
+          context.fillText(`${label}: ${value}`, 80, customerY, 1080);
+          customerY += 34;
+        }
+        const lineY = Math.max(610, customerY + 14);
+        context.strokeStyle = "#8b968d";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(80, lineY);
+        context.lineTo(1160, lineY);
+        context.stroke();
+        const firstItem = pageIndex * 12;
+        const pageItems = data.billItems.slice(firstItem, firstItem + 12);
+        pageItems.forEach(({ item, quantity }, index) => {
+          const y = lineY + 54 + index * 72;
+          context.fillStyle = "#17231d";
+          context.textAlign = "left";
+          context.font = "700 23px Arial, sans-serif";
+          context.fillText(item.name, 80, y, 780);
+          context.font = "19px Arial, sans-serif";
+          context.fillStyle = "#56645a";
+          context.fillText(`${quantity} x ${money(item.price)} each`, 94, y + 31, 620);
+          context.textAlign = "right";
+          context.fillStyle = "#17231d";
+          context.font = "700 21px Arial, sans-serif";
+          context.fillText(money(item.price * quantity), 1160, y + 31);
+        });
+        if (pageIndex === pageCount - 1) {
+          const totalsY = lineY + 54 + pageItems.length * 72 + 12;
+          context.strokeStyle = "#8b968d";
+          context.beginPath();
+          context.moveTo(80, totalsY);
+          context.lineTo(1160, totalsY);
+          context.stroke();
+          context.textAlign = "left";
+          context.fillStyle = "#17231d";
+          context.font = "22px Arial, sans-serif";
+          context.fillText(`Total items: ${data.billItems.reduce((sum, entry) => sum + entry.quantity, 0)}`, 80, totalsY + 42);
+          context.textAlign = "right";
+          context.font = "700 30px Arial, sans-serif";
+          context.fillText(`TOTAL: ${money(data.total)}`, 1160, totalsY + 46);
+          context.textAlign = "center";
+          context.font = "20px Arial, sans-serif";
+          context.fillText("Thank you for your business!", 620, 1705);
+        }
+        if (pageCount > 1) {
+          context.textAlign = "right";
+          context.font = "17px Arial, sans-serif";
+          context.fillStyle = "#829087";
+          context.fillText(`Page ${pageIndex + 1} of ${pageCount}`, 1160, 1730);
+        }
+        return canvas;
+      }
+
+      async function createBillPDF(data) {
+        const logo = new Image();
+        logo.src = "assets/ncl-logo.jpg";
+        await logo.decode();
+        const pageCount = Math.max(1, Math.ceil(data.billItems.length / 12));
+        const objects = [];
+        const setObject = (number, body) => { objects[number] = body; };
+        const encoder = new TextEncoder();
+        const ascii = (text) => encoder.encode(text);
+        const joinBytes = (parts) => {
+          const totalLength = parts.reduce((sum, part) => sum + part.length, 0);
+          const result = new Uint8Array(totalLength);
+          let offset = 0;
+          parts.forEach((part) => { result.set(part, offset); offset += part.length; });
+          return result;
+        };
+        setObject(1, ascii("<< /Type /Catalog /Pages 2 0 R >>"));
+        setObject(2, ascii(`<< /Type /Pages /Kids [${Array.from({ length: pageCount }, (_, index) => `${3 + index * 3} 0 R`).join(" ")}] /Count ${pageCount} >>`));
+        for (let index = 0; index < pageCount; index++) {
+          const pageObject = 3 + index * 3;
+          const imageObject = pageObject + 1;
+          const contentObject = pageObject + 2;
+          const canvas = drawInvoicePage(index, pageCount, data, logo);
+          const imageBlob = await new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not render a PDF page.")), "image/jpeg", 0.94);
+          });
+          const imageBytes = new Uint8Array(await imageBlob.arrayBuffer());
+          const content = ascii("q\n595 0 0 842 0 0 cm\n/Im0 Do\nQ\n");
+          setObject(pageObject, ascii(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${imageObject} 0 R >> >> /Contents ${contentObject} 0 R >>`));
+          setObject(imageObject, joinBytes([
+            ascii(`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`),
+            imageBytes,
+            ascii("\nendstream")
+          ]));
+          setObject(contentObject, joinBytes([
+            ascii(`<< /Length ${content.length} >>\nstream\n`),
+            content,
+            ascii("endstream")
+          ]));
+        }
+        const parts = [ascii("%PDF-1.4\n")];
+        const offsets = [0];
+        let offset = parts[0].length;
+        for (let number = 1; number < objects.length; number++) {
+          offsets[number] = offset;
+          const objectBytes = joinBytes([
+            ascii(`${number} 0 obj\n`),
+            objects[number],
+            ascii("\nendobj\n")
+          ]);
+          parts.push(objectBytes);
+          offset += objectBytes.length;
+        }
+        const xrefOffset = offset;
+        let xref = `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+        for (let number = 1; number < objects.length; number++) xref += `${String(offsets[number]).padStart(10, "0")} 00000 n \n`;
+        parts.push(ascii(xref + `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`));
+        return new Blob(parts, { type: "application/pdf" });
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function validateBill(data, action) {
+        if (!data.billItems.length) {
+          showToast(`Add an item before ${action}.`);
+          return false;
+        }
+        return true;
+      }
+
+      async function downloadBillPDF() {
+        const data = getBillData();
+        if (!validateBill(data, "downloading the bill")) return;
+        try {
+          const pdf = await createBillPDF(data);
+          downloadBlob(pdf, `${data.billNumber}.pdf`);
+          showToast("Bill PDF downloaded.");
+        } catch (error) {
+          console.error(error);
+          showToast(error.message || "Could not create the bill PDF.");
+        }
+      }
+
+      function normalizeWhatsappNumber(value) {
+        let digits = value.replace(/\D/g, "");
+        if (digits.startsWith("00")) digits = digits.slice(2);
+        if (digits.startsWith("0")) digits = "94" + digits.slice(1);
+        else if (digits.length === 9 && digits.startsWith("7")) digits = "94" + digits;
+        return digits.length >= 8 && digits.length <= 15 ? digits : "";
+      }
+
+      async function shareBillOnWhatsApp() {
+        const data = getBillData();
+        if (!validateBill(data, "sending the bill")) return;
+        const phone = normalizeWhatsappNumber(data.customer.phone);
+        if (!phone) {
+          showToast("Enter a valid WhatsApp number, including the country code.");
+          $("#whatsapp-number").focus();
+          return;
+        }
+        try {
+          const pdf = await createBillPDF(data);
+          const file = new File([pdf], `${data.billNumber}.pdf`, { type: "application/pdf" });
+          const message = `Hello${data.customer.contactName ? " " + data.customer.contactName : ""}, here is your NCL Solutions bill ${data.billNumber}. Total: ${money(data.total)}.`;
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: `NCL bill ${data.billNumber}`, text: message });
+            showToast("Choose WhatsApp in the share menu to send the PDF.");
+            return;
+          }
+          downloadBlob(pdf, `${data.billNumber}.pdf`);
+          const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message + " The PDF has been downloaded; attach it to this chat.")}`;
+          window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+          showToast("PDF downloaded and WhatsApp chat opened. Attach the PDF to send it.");
+        } catch (error) {
+          if (error && error.name === "AbortError") return;
+          console.error(error);
+          showToast(error.message || "Could not prepare the WhatsApp bill.");
+        }
+      }
+
+      function printCurrentBill(completed) {
+        const data = getBillData();
+        if (!validateBill(data, "printing the bill")) return;
+        if (completed) {
+          data.billItems.forEach(({ item, quantity }) => { item.stock -= quantity; });
+          rememberCustomer(data.customer);
+          sales.push({
+            billNumber: data.billNumber,
+            total: data.total,
+            dateKey: todayKey(),
+            customer: data.customer,
+            items: data.billItems.map(({ item, quantity }) => ({ name: item.name, quantity, price: item.price }))
+          });
+          save();
+          cart = {};
+          render();
+          showToast("Sale completed. Your bill is ready to print.");
+        }
+        prepareReceipt(data.billNumber, data.billItems, data.total, completed, data.customer);
+        window.print();
+      }
+
+      function openModal() {
+        $("#add-modal").hidden = false;
+        $("#item-name").focus();
+      }
+      function closeModal() {
+        $("#add-modal").hidden = true;
+        $("#product-form").reset();
+        $("#item-stock").value = "10";
+      }
+
+      $("#today").textContent = new Date().toLocaleDateString("en-LK", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      $("#bill-date").textContent = new Date().toLocaleString("en-LK", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+      $("#filters").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-category]");
+        if (!button) return;
+        selectedCategory = button.dataset.category;
+        renderFilters();
+        renderProducts();
+      });
+      $("#products").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-add]");
+        if (button) addToCart(button.dataset.add);
+      });
+      $("#cart").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-qty]");
+        if (button) changeQuantity(button.dataset.qty, Number(button.dataset.change));
+      });
+      $("#search").addEventListener("input", renderProducts);
+      $("#shop-name").addEventListener("change", fillSavedCustomer);
+      $("#shop-name").addEventListener("input", () => {
+        const entered = $("#shop-name").value.trim().toLowerCase();
+        const customer = customers.find((saved) => saved.shopName.toLowerCase() === entered);
+        if (customer) {
+          $("#contact-name").value = customer.contactName || "";
+          $("#whatsapp-number").value = customer.phone || "";
+        }
+      });
+      $("#sort-btn").addEventListener("click", () => {
+        sortAscending = !sortAscending;
+        $("#sort-btn").textContent = sortAscending ? "↕ Sort A–Z" : "↕ Sort Z–A";
+        renderProducts();
+      });
+      $("#open-add").addEventListener("click", openModal);
+      $("#close-modal").addEventListener("click", closeModal);
+      $("#cancel-modal").addEventListener("click", closeModal);
+      $("#add-modal").addEventListener("click", (event) => {
+        if (event.target === $("#add-modal")) closeModal();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !$("#add-modal").hidden) closeModal();
+      });
+      $("#product-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        const name = String(formData.get("name") || "").trim();
+        const price = Number(formData.get("price"));
+        const stock = Number(formData.get("stock"));
+        if (!name || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+          showToast("Enter a product name, valid price, and whole-number stock.");
+          return;
+        }
+        products.push({
+          id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name, price, stock,
+          category: String(formData.get("category") || "Other"),
+          emoji: String(formData.get("emoji") || "📱")
+        });
+        save();
+        closeModal();
+        selectedCategory = "All items";
+        render();
+        showToast(`${name} added to your catalog.`);
+      });
+      $("#print-draft").addEventListener("click", () => printCurrentBill(false));
+      $("#complete-sale").addEventListener("click", () => printCurrentBill(true));
+      $("#download-pdf").addEventListener("click", downloadBillPDF);
+      $("#whatsapp-bill").addEventListener("click", shareBillOnWhatsApp);
+
+      let installPrompt;
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        $("#install-app").hidden = false;
+      });
+      if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) {
+        $("#install-app").hidden = true;
+      }
+      $("#install-app").addEventListener("click", async () => {
+        if (!installPrompt) {
+          showToast(/iphone|ipad|ipod/i.test(navigator.userAgent)
+            ? "In Safari, tap Share, then Add to Home Screen."
+            : "Open your browser menu and choose Install app or Add to Home Screen.");
+          return;
+        }
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        $("#install-app").hidden = true;
+      });
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        navigator.serviceWorker.register("service-worker.js").catch((error) => {
+          console.error("Could not register the offline app worker.", error);
+        });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
