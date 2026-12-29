@@ -196,18 +196,12 @@
     .settings-card + .settings-card { margin-top: 12px; }
     .settings-card h3 { margin: 0 0 5px; font-size: 14px; }
     .settings-note { margin: 0 0 15px; color: var(--muted); font-size: 11px; }
-    .backup-codes-field { margin-top: 13px; }
-    .backup-codes-input { min-height: 110px; padding: 10px 12px; resize: vertical; }
     .device-list { display: grid; gap: 10px; }
     .device-card { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
     .device-card strong { display: block; font-size: 13px; }
     .device-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
     .device-status { flex: 0 0 auto; color: #167443; font-size: 11px; font-weight: 700; }
     .device-status.offline { color: var(--muted); }
-    .auth-screen { position: fixed; z-index: 110; inset: 0; display: grid; place-items: center; padding: 20px; background: #f5f8f4; }
-    .auth-screen[hidden] { display: none; }
-    .auth-screen .lock-card { width: min(390px, 100%); }
-    .auth-screen .field-input { margin-bottom: 10px; text-align: left; letter-spacing: normal; }
     .lock-screen { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: #f5f8f4; }
     .lock-screen[hidden] { display: none; }
     .lock-card { width: min(360px, 100%); padding: 25px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--shadow); text-align: center; }
@@ -291,7 +285,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="shop-status"><span class="online-dot"></span> <span id="sync-status">Shop is ready</span></div>
-        <div class="sidebar-hint">Shop data syncs across signed-in devices</div>
+        <div class="sidebar-hint">Shop data syncs across PIN-logged devices</div>
       </div>
     </aside>
 
@@ -373,7 +367,7 @@
 
       <section class="history-panel" id="history-view" aria-labelledby="history-title" hidden>
         <div class="section-heading">
-          <div><h2 id="history-title">Sales history</h2><div class="subheading">Completed bills synced across signed-in devices</div></div>
+          <div><h2 id="history-title">Sales history</h2><div class="subheading">Completed bills synced across devices using the shared PIN</div></div>
           <div class="history-summary" id="history-summary"></div>
         </div>
         <div class="history-list" id="history-list" aria-live="polite"></div>
@@ -381,59 +375,38 @@
 
       <section class="history-panel settings-panel" id="settings-view" aria-labelledby="settings-title" hidden>
         <div class="section-heading">
-          <div><h2 id="settings-title">Settings</h2><div class="subheading">Manage your account and this device</div></div>
+          <div><h2 id="settings-title">Settings</h2><div class="subheading">Manage the shared PIN and this device</div></div>
         </div>
         <div class="settings-card">
-          <h3>Signed-in account</h3>
-          <p class="settings-note" id="account-email">Not signed in</p>
+          <h3>Shared PIN access</h3>
+          <p class="settings-note" id="account-email">Shared PIN access</p>
           <form id="device-name-form">
             <div class="form-field"><label for="device-name">This device's name</label><input class="field-input" id="device-name" maxlength="60" required></div>
-            <p class="form-note">Choose a name such as “Front counter phone” so the administrator can identify this device.</p>
+            <p class="form-note">Choose a name such as “Front counter phone” so devices are easy to identify.</p>
             <div class="modal-actions"><button type="submit" class="primary-btn">Save device name</button></div>
           </form>
-          <div class="modal-actions settings-actions"><button type="button" class="secondary-btn" id="sign-out">Sign out</button></div>
+          <div class="modal-actions settings-actions"><button type="button" class="secondary-btn" id="sign-out">Log out this device</button></div>
         </div>
         <div class="settings-card">
-          <h3>Change lock code</h3>
-          <p class="settings-note">Your app PIN is stored on this device only. Use your team account to sign in on other devices.</p>
+          <h3>Change shared PIN</h3>
+          <p class="settings-note">Changing it signs out other devices; they must enter the new PIN to reconnect.</p>
           <form id="lock-code-form">
             <div class="form-grid">
-              <div class="form-field full"><label for="current-lock-code">Current PIN</label><input class="field-input" id="current-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="current-password" required></div>
+              <div class="form-field full"><label for="current-lock-code">Current shared PIN</label><input class="field-input" id="current-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="current-password" required></div>
               <div class="form-field"><label for="new-lock-code">New PIN</label><input class="field-input" id="new-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="new-password" required></div>
               <div class="form-field"><label for="confirm-lock-code">Confirm new PIN</label><input class="field-input" id="confirm-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="new-password" required></div>
             </div>
-            <p class="form-note">Use 4–12 digits. The initial PIN is 2580. Set the same PIN separately on other devices.</p>
-            <div class="modal-actions"><button type="submit" class="primary-btn">Save PIN</button></div>
+            <p class="form-note">Use 4–12 digits. The initial shared PIN is 2580.</p>
+            <div class="modal-actions"><button type="submit" class="primary-btn">Change shared PIN</button></div>
           </form>
           <div class="modal-actions settings-actions"><button type="button" class="secondary-btn" id="lock-app">Lock app now</button></div>
-        </div>
-        <div class="settings-card">
-          <h3>Backup PINs</h3>
-          <p class="settings-note">Set up to 5 extra PINs for this device. They are saved locally and do not sync to other devices.</p>
-          <form id="backup-codes-form">
-            <div class="form-field"><label for="backup-codes-current-pin">Current app PIN</label><input class="field-input" id="backup-codes-current-pin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="current-password" required></div>
-            <div class="form-field backup-codes-field"><label for="backup-codes">Backup PINs (one per line)</label><textarea class="field-input backup-codes-input" id="backup-codes" rows="5" autocomplete="off" placeholder="Enter 4–12 digit PINs"></textarea></div>
-            <p class="form-note">Leave the list empty to remove all backup PINs on this device. Enter the same backup PINs separately on each device where you want them to work.</p>
-            <div class="modal-actions"><button type="submit" class="primary-btn">Save backup PINs</button></div>
-          </form>
         </div>
       </section>
 
       <section class="history-panel" id="devices-view" aria-labelledby="devices-title" hidden>
         <div class="section-heading">
-          <div><h2 id="devices-title">Live devices</h2><div class="subheading">Signed-in team accounts and their recent device activity</div></div>
+          <div><h2 id="devices-title">Live devices</h2><div class="subheading">Devices currently using the shared PIN and their recent activity</div></div>
           <button type="button" class="secondary-btn" id="refresh-devices">Refresh</button>
-        </div>
-        <div class="settings-card">
-          <h3>Invite a team member</h3>
-          <p class="settings-note">Each person needs a separate email login. Their invited account will appear here after their first sign-in.</p>
-          <form id="invite-team-form">
-            <div class="form-grid">
-              <div class="form-field"><label for="invite-name">Name</label><input class="field-input" id="invite-name" maxlength="80" autocomplete="name" required></div>
-              <div class="form-field"><label for="invite-email">Email address</label><input class="field-input" id="invite-email" type="email" maxlength="254" autocomplete="email" required></div>
-            </div>
-            <div class="modal-actions"><button type="submit" class="primary-btn" id="invite-team-button">Send invite</button></div>
-          </form>
         </div>
         <div class="device-list" id="device-list" aria-live="polite"></div>
       </section>
@@ -474,7 +447,7 @@
             </select>
           </div>
         </div>
-        <p class="form-note">Products and photos are synced across signed-in devices.</p>
+        <p class="form-note">Products and photos are synced across devices using the shared PIN.</p>
         <div class="modal-actions"><button type="button" class="secondary-btn" id="cancel-modal">Cancel</button><button type="submit" class="primary-btn" id="save-product">Save product</button></div>
       </form>
     </section>
@@ -482,24 +455,11 @@
   <div class="lock-screen" id="lock-screen">
     <form class="lock-card" id="unlock-form" role="dialog" aria-modal="true" aria-labelledby="lock-title">
       <img src="assets/ncl-logo.jpg" alt="NCL Solutions">
-      <h1 id="lock-title">App locked</h1>
-      <p>Enter the PIN to continue.</p>
+      <h1 id="lock-title">Log in to NCL Billing</h1>
+      <p>Enter the shared PIN to open the live shop.</p>
       <input class="field-input" id="unlock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="current-password" aria-label="PIN" required>
       <p class="lock-error" id="unlock-error" role="alert"></p>
-      <button type="submit" class="primary-btn" id="unlock-button">Unlock</button>
-    </form>
-  </div>
-  <div class="auth-screen" id="auth-screen" hidden>
-    <form class="lock-card" id="login-form" role="dialog" aria-modal="true" aria-labelledby="login-title">
-      <img src="assets/ncl-logo.jpg" alt="NCL Solutions">
-      <h1 id="login-title">Sign in to NCL Billing</h1>
-      <p id="login-description">Sign in with the team account invited for you.</p>
-      <input class="field-input" id="login-email" type="email" autocomplete="username" placeholder="Email address" aria-label="Email address" required>
-      <input class="field-input" id="login-password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
-      <input class="field-input" id="invite-password-confirm" type="password" autocomplete="new-password" placeholder="Confirm password" aria-label="Confirm password" hidden>
-      <p class="lock-error" id="login-error" role="alert"></p>
-      <button type="submit" class="primary-btn" id="login-button">Sign in</button>
-      <p class="form-note">New team members must be invited by the administrator before signing in.</p>
+      <button type="submit" class="primary-btn" id="unlock-button">Log in</button>
     </form>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -516,14 +476,12 @@
       const SALES_KEY = "ncl-pos-sales-v1";
       const CUSTOMERS_KEY = "ncl-pos-customers-v1";
       const AUTH_SESSION_KEY = "ncl-auth-session-v1";
+      const PIN_SESSION_KEY = "ncl-pin-session-v1";
       const SUPABASE_URL = "https://cowgnklwvscotchosktf.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNvd2dua2x3dnNjb3RjaG9za3RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MzAxMDMsImV4cCI6MjExNDEwNjEwM30.a3zRZzHJmZcR2NFSwhEDNbsvLb672oqs2ErZDccLSnU";
-      const SYNC_ROW_ID = "ncl-main-shop";
+      const PIN_GATEWAY_URL = `${SUPABASE_URL}/functions/v1/pin-gateway`;
       const DEVICE_ID_KEY = "ncl-device-id-v1";
       const DEVICE_NAME_KEY = "ncl-device-name-v1";
-      const LOCK_CODE_KEY = "ncl-pos-lock-code-hash-v1";
-      const BACKUP_PIN_HASHES_KEY = "ncl-pos-backup-pin-hashes-v1";
-      const DEFAULT_LOCK_CODE_HASH = "ed946f65d2c785d90e827c5ffd879ce3b49c68d4c88013074176a7e73bc58bcf";
       const defaultProducts = [];
       const readStore = (key, fallback) => {
         try {
@@ -547,31 +505,22 @@
       let sortAscending = true;
       let toastTimer;
       let imageViewerTrigger = null;
-      let lockCodeHash = DEFAULT_LOCK_CODE_HASH;
-      let backupPinHashes = readStore(BACKUP_PIN_HASHES_KEY, [])
-        .filter((hash) => typeof hash === "string" && /^[a-f0-9]{64}$/i.test(hash));
-      let authSession = readAuthSession();
-      let currentProfile = null;
       let remoteSyncTimer;
       let remoteSyncInFlight = false;
       let applyingRemoteState = false;
       let lastRemoteUpdatedAt = "";
       let deviceHeartbeatTimer;
       let deviceRefreshTimer;
-      let invitePasswordSetupRequired = false;
       let deviceId = getDeviceId();
       let deviceName = localStorage.getItem(DEVICE_NAME_KEY) || getDefaultDeviceName();
+      let pinSession = readPinSession();
       const $ = (selector) => document.querySelector(selector);
-      const callbackParams = new URLSearchParams(location.hash.slice(1));
       try {
-        lockCodeHash = localStorage.getItem(LOCK_CODE_KEY) || DEFAULT_LOCK_CODE_HASH;
+        localStorage.removeItem(AUTH_SESSION_KEY);
+        localStorage.removeItem("ncl-pos-lock-code-hash-v1");
+        localStorage.removeItem("ncl-pos-backup-pin-hashes-v1");
       } catch (error) {
-        console.error("Could not read the saved app PIN.", error);
-      }
-      async function hashLockCode(code) {
-        if (!window.crypto || !window.crypto.subtle) throw new Error("PIN codes require a secure HTTPS connection.");
-        const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
-        return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+        console.error("Could not clear previous local authentication settings.", error);
       }
       const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -633,237 +582,6 @@
         return `${platform} ${browser}`.slice(0, 60);
       }
 
-      function readAuthSession() {
-        try {
-          const value = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY));
-          return value && value.access_token && value.refresh_token && value.user && value.user.id
-            ? value
-            : null;
-        } catch (error) {
-          console.error("Could not read the saved sign-in session.", error);
-          return null;
-        }
-      }
-
-      function storeAuthSession(value, passwordSetupRequired) {
-        authSession = {
-          access_token: value.access_token,
-          refresh_token: value.refresh_token,
-          expires_at: Date.now() + (Number(value.expires_in) || 3600) * 1000,
-          user: value.user,
-          password_setup_required: Boolean(passwordSetupRequired)
-        };
-        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(authSession));
-      }
-
-      function clearAuthSession() {
-        authSession = null;
-        currentProfile = null;
-        try {
-          localStorage.removeItem(AUTH_SESSION_KEY);
-        } catch (error) {
-          console.error("Could not clear the sign-in session.", error);
-        }
-      }
-
-      function showLoginError(message) {
-        $("#login-error").textContent = message;
-        $("#auth-screen").hidden = false;
-        $("#login-email").focus();
-      }
-
-      async function responseError(response, fallback) {
-        const body = await response.text();
-        if (!body) return fallback;
-        try {
-          const parsed = JSON.parse(body);
-          return parsed.msg || parsed.message || parsed.error_description || parsed.error || fallback;
-        } catch {
-          return body.slice(0, 240) || fallback;
-        }
-      }
-
-      async function refreshAuthSession() {
-        if (!authSession || !authSession.refresh_token) throw new Error("Please sign in again.");
-        const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ refresh_token: authSession.refresh_token })
-        });
-        if (!response.ok) {
-          const message = await responseError(response, "Your sign-in session expired.");
-          clearAuthSession();
-          $("#auth-screen").hidden = false;
-          throw new Error(message);
-        }
-        storeAuthSession(await response.json(), false);
-      }
-
-      async function authenticatedFetch(url, options) {
-        if (!authSession) throw new Error("Please sign in to continue.");
-        if (Number(authSession.expires_at) <= Date.now() + 60000) await refreshAuthSession();
-        const send = () => fetch(url, {
-          ...options,
-          headers: {
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            Authorization: `Bearer ${authSession.access_token}`,
-            ...(options && options.headers ? options.headers : {})
-          }
-        });
-        let response = await send();
-        if (response.status === 401) {
-          await refreshAuthSession();
-          response = await send();
-        }
-        if (response.status === 401) {
-          clearAuthSession();
-          $("#auth-screen").hidden = false;
-          throw new Error("Your sign-in session expired. Please sign in again.");
-        }
-        return response;
-      }
-
-      async function loadCurrentProfile() {
-        if (!authSession || !authSession.user || !authSession.user.id) throw new Error("Please sign in to continue.");
-        const response = await authenticatedFetch(
-          `${SUPABASE_URL}/rest/v1/ncl_app_users?select=user_id,display_name,role&user_id=eq.${encodeURIComponent(authSession.user.id)}&limit=1`,
-          { cache: "no-store" }
-        );
-        if (!response.ok) throw new Error(await responseError(response, "Could not load your account profile."));
-        const rows = await response.json();
-        if (!Array.isArray(rows) || !rows[0]) {
-          throw new Error("This account is not activated for NCL Billing. Ask the administrator for an invite.");
-        }
-        currentProfile = rows[0];
-      }
-
-      async function completeSignIn() {
-        await loadCurrentProfile();
-        $("#auth-screen").hidden = true;
-        $("#login-error").textContent = "";
-        $("#account-email").textContent = authSession.user.email || currentProfile.display_name;
-        $("#device-name").value = deviceName;
-        $("#devices-nav").hidden = currentProfile.role !== "admin";
-        await syncFromSupabase();
-        await updateDeviceSession();
-        clearInterval(deviceHeartbeatTimer);
-        deviceHeartbeatTimer = setInterval(() => {
-          updateDeviceSession().catch((error) => {
-            console.error("Could not refresh this device's live status.", error);
-            setSyncStatus("Device status update failed", false);
-          });
-        }, 60000);
-        if (currentProfile.role === "admin") {
-          clearInterval(deviceRefreshTimer);
-          deviceRefreshTimer = setInterval(() => {
-            if (!document.hidden && !$("#devices-view").hidden) loadLiveDevices();
-          }, 5000);
-        }
-        if (!window.nclSyncTimer) {
-          window.nclSyncTimer = setInterval(() => {
-            if (!document.hidden && authSession) syncFromSupabase(false);
-          }, 5000);
-        }
-      }
-
-      function setInvitePasswordMode(active) {
-        invitePasswordSetupRequired = active;
-        $("#login-title").textContent = active ? "Set your NCL Billing password" : "Sign in to NCL Billing";
-        $("#login-description").textContent = active
-          ? "Choose a password for your invited team account."
-          : "Sign in with the team account invited for you.";
-        $("#login-email").readOnly = active;
-        $("#login-password").autocomplete = active ? "new-password" : "current-password";
-        $("#login-password").placeholder = active ? "New password (at least 8 characters)" : "Password";
-        $("#login-password").minLength = active ? 8 : 0;
-        $("#invite-password-confirm").hidden = !active;
-        $("#invite-password-confirm").required = active;
-        $("#login-button").textContent = active ? "Set password" : "Sign in";
-      }
-
-      async function restoreInvitation() {
-        const params = new URLSearchParams(location.hash.slice(1));
-        if (params.get("type") !== "invite") {
-          if (params.has("error_description")) {
-            history.replaceState(null, document.title, location.pathname + location.search);
-            showLoginError(params.get("error_description"));
-          }
-          return false;
-        }
-        const accessToken = params.get("access_token");
-        const refreshToken = params.get("refresh_token");
-        history.replaceState(null, document.title, location.pathname + location.search);
-        if (!accessToken || !refreshToken) {
-          showLoginError("This invitation link is incomplete or expired. Ask the administrator to send a new invite.");
-          return true;
-        }
-        try {
-          const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-            headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${accessToken}` },
-            cache: "no-store"
-          });
-          if (!response.ok) throw new Error(await responseError(response, "This invitation link is invalid or expired."));
-          const user = await response.json();
-          storeAuthSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-            expires_in: Number(params.get("expires_in")) || 3600,
-            user
-          }, true);
-          $("#login-email").value = user.email || "";
-          setInvitePasswordMode(true);
-          return true;
-        } catch (error) {
-          console.error("Could not accept the team invitation.", error);
-          showLoginError(error.message || "This invitation link is invalid or expired.");
-          return true;
-        }
-      }
-
-      async function setInvitedAccountPassword(password) {
-        if (!authSession || !invitePasswordSetupRequired) throw new Error("Open your invitation link again to set your password.");
-        const response = await authenticatedFetch(`${SUPABASE_URL}/auth/v1/user`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password })
-        });
-        if (!response.ok) throw new Error(await responseError(response, "Could not set your password."));
-        const user = await response.json();
-        storeAuthSession({ ...authSession, expires_in: Math.max(1, (authSession.expires_at - Date.now()) / 1000), user }, false);
-        setInvitePasswordMode(false);
-        await completeSignIn();
-      }
-
-      async function signIn(email, password) {
-        const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-          method: "POST",
-          headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password })
-        });
-        if (!response.ok) throw new Error(await responseError(response, "Sign-in failed. Check your email and password."));
-        storeAuthSession(await response.json(), false);
-        await completeSignIn();
-      }
-
-      async function signOut() {
-        if (authSession) {
-          try {
-            const response = await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=local`, {
-              method: "POST",
-              headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${authSession.access_token}` }
-            });
-            if (!response.ok) console.error("Remote sign-out failed.", await responseError(response, "Unknown sign-out error."));
-          } catch (error) {
-            console.error("Could not contact Supabase during sign-out.", error);
-          }
-        }
-        clearAuthSession();
-        location.reload();
-      }
-
       function setSyncStatus(message, online) {
         const status = $("#sync-status");
         status.textContent = message;
@@ -900,79 +618,107 @@
         }
       }
 
+      function readPinSession() {
+        try {
+          const value = JSON.parse(localStorage.getItem(PIN_SESSION_KEY));
+          return value && typeof value.token === "string" ? value : null;
+        } catch (error) {
+          console.error("Could not read the shared-PIN session.", error);
+          return null;
+        }
+      }
+
+      async function pinGateway(action, data, requiresSession) {
+        const headers = {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          "Content-Type": "application/json"
+        };
+        if (requiresSession) {
+          if (!pinSession) throw new Error("Enter the shared PIN to continue.");
+          headers.Authorization = `Bearer ${pinSession.token}`;
+        }
+        const response = await fetch(PIN_GATEWAY_URL, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ action, ...data })
+        });
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error(`PIN service returned an invalid response (${response.status}).`);
+        }
+        if (!response.ok) {
+          const error = new Error(result.error || `PIN service request failed (${response.status}).`);
+          error.status = response.status;
+          if (requiresSession && response.status === 401) {
+            pinSession = null;
+            localStorage.removeItem(PIN_SESSION_KEY);
+            $("#lock-screen").hidden = false;
+            $("#unlock-error").textContent = error.message;
+          }
+          throw error;
+        }
+        return result;
+      }
+
+      function setSyncStatus(message, online) {
+        const status = $("#sync-status");
+        status.textContent = message;
+        status.style.color = online === false ? "#b42318" : "";
+      }
+
       async function syncFromSupabase(showStatus) {
-        if (remoteSyncInFlight || !authSession) return;
+        if (remoteSyncInFlight || !pinSession) return;
         remoteSyncInFlight = true;
         if (showStatus !== false) setSyncStatus("Syncing live shop data...");
         try {
-          const response = await authenticatedFetch(
-            `${SUPABASE_URL}/rest/v1/ncl_app_state?select=data,updated_at&id=eq.${encodeURIComponent(SYNC_ROW_ID)}&limit=1`,
-            { cache: "no-store" }
-          );
-          if (!response.ok) throw new Error(await responseError(response, `Live sync read failed (${response.status}).`));
-          const rows = await response.json();
-          if (Array.isArray(rows) && rows[0] && rows[0].data) {
-            const updatedAt = rows[0].updated_at || rows[0].data.updatedAt || "";
+          const result = await pinGateway("state_read", { device_label: deviceName }, true);
+          if (result.data) {
+            const updatedAt = result.updated_at || result.data.updatedAt || "";
             if (updatedAt && updatedAt > lastRemoteUpdatedAt) {
-              applyRemoteSnapshot(rows[0].data);
+              applyRemoteSnapshot(result.data);
               lastRemoteUpdatedAt = updatedAt;
             }
           } else {
             await pushLocalStateToSupabase();
           }
-          setSyncStatus("Live sync active");
+          setSyncStatus("Live stock sync active");
         } catch (error) {
           console.error("Could not sync live shop data.", error);
-          setSyncStatus("Offline - local changes saved", false);
+          setSyncStatus("Offline - changes are saved on this device", false);
         } finally {
           remoteSyncInFlight = false;
         }
       }
 
       async function pushLocalStateToSupabase() {
-        if (!authSession) return;
-        const response = await authenticatedFetch(`${SUPABASE_URL}/rest/v1/ncl_app_state`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates,return=minimal"
-          },
-          body: JSON.stringify({ id: SYNC_ROW_ID, data: getLocalSnapshot(), updated_at: new Date().toISOString() })
-        });
-        if (!response.ok) throw new Error(await responseError(response, `Live sync write failed (${response.status}).`));
+        if (!pinSession) return;
+        const result = await pinGateway("state_write", {
+          data: getLocalSnapshot(),
+          device_label: deviceName
+        }, true);
+        lastRemoteUpdatedAt = result.updated_at || lastRemoteUpdatedAt;
       }
 
       function queueRemoteSync() {
-        if (applyingRemoteState || !authSession) return;
+        if (applyingRemoteState || !pinSession) return;
         clearTimeout(remoteSyncTimer);
-        setSyncStatus("Saving to live shop...");
+        setSyncStatus("Saving stock to live shop...");
         remoteSyncTimer = setTimeout(async () => {
           try {
             await pushLocalStateToSupabase();
-            setSyncStatus("Live sync active");
+            setSyncStatus("Live stock sync active");
           } catch (error) {
             console.error("Could not save live shop data.", error);
-            setSyncStatus("Offline - local changes saved", false);
+            setSyncStatus("Offline - changes are saved on this device", false);
           }
         }, 350);
       }
 
       async function updateDeviceSession() {
-        if (!authSession || !currentProfile) return;
-        const response = await authenticatedFetch(
-          `${SUPABASE_URL}/rest/v1/ncl_device_sessions?on_conflict=device_id,user_id`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
-            body: JSON.stringify({
-              device_id: deviceId,
-              user_id: currentProfile.user_id,
-              device_label: deviceName,
-              last_seen: new Date().toISOString()
-            })
-          }
-        );
-        if (!response.ok) throw new Error(await responseError(response, "Could not register this device."));
+        if (!pinSession) return;
+        await pinGateway("heartbeat", { device_label: deviceName }, true);
       }
 
       function renderDevices(rows) {
@@ -981,29 +727,68 @@
           const seen = new Date(row.last_seen);
           const isOnline = Number.isFinite(seen.getTime()) && now - seen.getTime() < 120000;
           const label = escapeHTML(row.device_label || "Unnamed device");
-          const user = escapeHTML(row.ncl_app_users && row.ncl_app_users.display_name || "Team member");
           const seenText = Number.isFinite(seen.getTime()) ? seen.toLocaleString("en-LK") : "Unknown";
-          return `<article class="device-card"><div><strong>${label}</strong><small>${user} · Last active ${escapeHTML(seenText)}</small></div><span class="device-status${isOnline ? "" : " offline"}">${isOnline ? "Online" : "Offline"}</span></article>`;
-        }).join("") : `<div class="history-empty"><strong>No devices registered yet</strong>Devices appear here after team members sign in.</div>`;
+          return `<article class="device-card"><div><strong>${label}</strong><small>Last active ${escapeHTML(seenText)}</small></div><span class="device-status${isOnline ? "" : " offline"}">${isOnline ? "Online" : "Offline"}</span></article>`;
+        }).join("") : `<div class="history-empty"><strong>No devices registered yet</strong>Devices appear here after logging in with the shared PIN.</div>`;
       }
 
       async function loadLiveDevices() {
-        if (!currentProfile || currentProfile.role !== "admin") return;
+        if (!pinSession) return;
         $("#refresh-devices").disabled = true;
         try {
-          const response = await authenticatedFetch(
-            `${SUPABASE_URL}/rest/v1/ncl_device_sessions?select=device_id,device_label,user_id,last_seen,ncl_app_users(display_name)&order=last_seen.desc&limit=100`,
-            { cache: "no-store" }
-          );
-          if (!response.ok) throw new Error(await responseError(response, "Could not load live devices."));
-          const rows = await response.json();
-          if (!Array.isArray(rows)) throw new Error("The live devices response was invalid.");
-          renderDevices(rows);
+          const result = await pinGateway("device_list", { device_label: deviceName }, true);
+          if (!Array.isArray(result.devices)) throw new Error("The live devices response was invalid.");
+          renderDevices(result.devices);
         } catch (error) {
           console.error("Could not load live devices.", error);
           showToast(error.message || "Could not load live devices.");
         } finally {
           $("#refresh-devices").disabled = false;
+        }
+      }
+
+      async function startPinSession(pin) {
+        const result = await pinGateway("login", {
+          pin,
+          device_id: deviceId,
+          device_label: deviceName
+        }, false);
+        pinSession = { token: result.token, expires_at: result.expires_at };
+        localStorage.setItem(PIN_SESSION_KEY, JSON.stringify(pinSession));
+        $("#lock-screen").hidden = true;
+        $("#unlock-error").textContent = "";
+        $("#unlock-form").reset();
+        $("#devices-nav").hidden = false;
+        $("#device-name").value = deviceName;
+        $("#account-email").textContent = "Shared PIN access";
+        await syncFromSupabase();
+        clearInterval(deviceHeartbeatTimer);
+        deviceHeartbeatTimer = setInterval(() => {
+          updateDeviceSession().catch((error) => {
+            console.error("Could not refresh this device's live status.", error);
+            setSyncStatus("Device status update failed", false);
+          });
+        }, 60000);
+        clearInterval(deviceRefreshTimer);
+        deviceRefreshTimer = setInterval(() => {
+          if (!document.hidden && !$("#devices-view").hidden) loadLiveDevices();
+        }, 5000);
+        if (!window.nclSyncTimer) {
+          window.nclSyncTimer = setInterval(() => {
+            if (!document.hidden && pinSession) syncFromSupabase(false);
+          }, 5000);
+        }
+      }
+
+      async function signOut() {
+        try {
+          if (pinSession) await pinGateway("logout", {}, true);
+        } catch (error) {
+          console.error("Could not revoke this device session.", error);
+        } finally {
+          pinSession = null;
+          localStorage.removeItem(PIN_SESSION_KEY);
+          location.reload();
         }
       }
 
@@ -1172,11 +957,6 @@
         const historyActive = view === "history";
         const settingsActive = view === "settings";
         let devicesActive = view === "devices";
-        if (devicesActive && (!currentProfile || currentProfile.role !== "admin")) {
-          showToast("Administrator access is required to view live devices.");
-          view = "billing";
-          devicesActive = false;
-        }
         $("#billing-view").hidden = historyActive || settingsActive || devicesActive;
         $("#history-view").hidden = !historyActive;
         $("#settings-view").hidden = !settingsActive;
@@ -1644,27 +1424,6 @@
       document.querySelectorAll("[data-view]").forEach((button) => {
         button.addEventListener("click", () => showView(button.dataset.view));
       });
-      $("#login-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const button = $("#login-button");
-        button.disabled = true;
-        $("#login-error").textContent = "";
-        try {
-          if (invitePasswordSetupRequired) {
-            const password = $("#login-password").value;
-            if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
-            if (password !== $("#invite-password-confirm").value) throw new Error("The passwords do not match.");
-            await setInvitedAccountPassword(password);
-          } else {
-            await signIn($("#login-email").value.trim(), $("#login-password").value);
-          }
-        } catch (error) {
-          console.error("Could not sign in to NCL Billing.", error);
-          showLoginError(error.message || "Sign-in failed. Check your email and password.");
-        } finally {
-          button.disabled = false;
-        }
-      });
       $("#sign-out").addEventListener("click", signOut);
       $("#device-name-form").addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -1676,8 +1435,8 @@
         const previousName = deviceName;
         deviceName = nextName;
         try {
-          localStorage.setItem(DEVICE_NAME_KEY, deviceName);
           await updateDeviceSession();
+          localStorage.setItem(DEVICE_NAME_KEY, deviceName);
           showToast("Device name saved.");
         } catch (error) {
           deviceName = previousName;
@@ -1686,57 +1445,16 @@
         }
       });
       $("#refresh-devices").addEventListener("click", loadLiveDevices);
-      $("#invite-team-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        if (!currentProfile || currentProfile.role !== "admin") {
-          showToast("Administrator access is required to invite team members.");
-          return;
-        }
-        const name = $("#invite-name").value.trim();
-        const email = $("#invite-email").value.trim().toLowerCase();
-        if (!name || !email) {
-          showToast("Enter the team member's name and email address.");
-          return;
-        }
-        const button = $("#invite-team-button");
-        button.disabled = true;
-        try {
-          const response = await authenticatedFetch(`${SUPABASE_URL}/functions/v1/invite-team-member`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              display_name: name,
-              email,
-              redirect_to: `${location.origin}${location.pathname}`
-            })
-          });
-          if (!response.ok) throw new Error(await responseError(response, "Could not send the team invitation."));
-          event.currentTarget.reset();
-          showToast(`Invitation sent to ${email}.`);
-        } catch (error) {
-          console.error("Could not invite the team member.", error);
-          showToast(error.message || "Could not send the team invitation.");
-        } finally {
-          button.disabled = false;
-        }
-      });
       $("#unlock-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const button = $("#unlock-button");
         button.disabled = true;
         try {
-          const enteredHash = await hashLockCode($("#unlock-code").value);
-          if (enteredHash !== lockCodeHash && !backupPinHashes.includes(enteredHash)) {
-            $("#unlock-error").textContent = "Incorrect PIN. Try again.";
-            $("#unlock-code").select();
-            return;
-          }
-          $("#unlock-error").textContent = "";
-          $("#lock-screen").hidden = true;
-          event.currentTarget.reset();
+          await startPinSession($("#unlock-code").value);
         } catch (error) {
-          console.error("Could not verify the app PIN.", error);
-          $("#unlock-error").textContent = error.message || "Could not verify the PIN.";
+          console.error("Could not log in with the shared PIN.", error);
+          $("#unlock-error").textContent = error.message || "Could not verify the shared PIN.";
+          $("#unlock-code").select();
         } finally {
           button.disabled = false;
         }
@@ -1756,52 +1474,12 @@
         const button = event.currentTarget.querySelector('button[type="submit"]');
         button.disabled = true;
         try {
-          if (await hashLockCode(currentCode) !== lockCodeHash) {
-            showToast("The current PIN is incorrect.");
-            return;
-          }
-          const nextHash = await hashLockCode(newCode);
-          localStorage.setItem(LOCK_CODE_KEY, nextHash);
-          lockCodeHash = nextHash;
+          await pinGateway("pin_change", { current_pin: currentCode, new_pin: newCode }, true);
           event.currentTarget.reset();
-          showToast("App PIN changed on this device.");
+          showToast("Shared PIN changed. Other devices must log in again.");
         } catch (error) {
-          console.error("Could not change the app PIN.", error);
-          showToast(error.message || "Could not change the app PIN.");
-        } finally {
-          button.disabled = false;
-        }
-      });
-      $("#backup-codes-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const codes = $("#backup-codes").value.split(/\r?\n/).map((code) => code.trim()).filter(Boolean);
-        if (codes.length > 5) {
-          showToast("Save no more than 5 backup PINs.");
-          return;
-        }
-        if (codes.some((code) => !/^\d{4,12}$/.test(code))) {
-          showToast("Each backup PIN must contain 4–12 digits.");
-          return;
-        }
-        if (new Set(codes).size !== codes.length) {
-          showToast("Remove duplicate backup PINs before saving.");
-          return;
-        }
-        const button = event.currentTarget.querySelector('button[type="submit"]');
-        button.disabled = true;
-        try {
-          if (await hashLockCode($("#backup-codes-current-pin").value) !== lockCodeHash) {
-            showToast("The current PIN is incorrect.");
-            return;
-          }
-          const nextHashes = await Promise.all(codes.map((code) => hashLockCode(code)));
-          localStorage.setItem(BACKUP_PIN_HASHES_KEY, JSON.stringify(nextHashes));
-          backupPinHashes = nextHashes;
-          event.currentTarget.reset();
-          showToast(`${nextHashes.length} backup PIN${nextHashes.length === 1 ? "" : "s"} saved on this device.`);
-        } catch (error) {
-          console.error("Could not save the backup PINs.", error);
-          showToast(error.message || "Could not save the backup PINs.");
+          console.error("Could not change the shared PIN.", error);
+          showToast(error.message || "Could not change the shared PIN.");
         } finally {
           button.disabled = false;
         }
@@ -1968,33 +1646,6 @@
 
       render();
       $("#unlock-code").focus();
-      async function restoreSession() {
-        if (!authSession) {
-          $("#auth-screen").hidden = false;
-          $("#login-email").focus();
-          return;
-        }
-        if (authSession.password_setup_required) {
-          setInvitePasswordMode(true);
-          $("#login-email").value = authSession.user.email || "";
-          $("#auth-screen").hidden = false;
-          $("#login-password").focus();
-          return;
-        }
-        try {
-          await completeSignIn();
-        } catch (error) {
-          console.error("Could not restore the signed-in account.", error);
-          clearAuthSession();
-          showLoginError(error.message || "Please sign in again.");
-        }
-      }
-      restoreInvitation().then((invitationHandled) => {
-        if (!invitationHandled) return restoreSession();
-      }).catch((error) => {
-        console.error("Could not process the team invitation.", error);
-        showLoginError(error.message || "Could not process the invitation.");
-      });
     })();
   </script>
 </body>
