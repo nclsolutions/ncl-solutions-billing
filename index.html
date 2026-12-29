@@ -159,7 +159,6 @@
     .footnote { margin-top: 10px; color: #a0aaa2; font-size: 9px; text-align: center; }
     .install-btn { min-height: 34px; padding: 0 10px; border: 1px solid #dce9dd; border-radius: 9px; background: #fff; color: var(--green-dark); font-size: 11px; font-weight: 750; }
     .install-btn[hidden] { display: none; }
-    .account-email { max-width: 180px; overflow: hidden; color: #78857b; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
     .toast { position: fixed; z-index: 20; right: 22px; bottom: 22px; max-width: calc(100vw - 44px); padding: 11px 15px; transform: translateY(15px); opacity: 0; pointer-events: none; border-radius: 10px; background: #1d2b21; color: #fff; font-size: 12px; box-shadow: 0 8px 25px #14271a30; transition: .2s ease; }
     .toast.show { transform: translateY(0); opacity: 1; }
     .modal-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 15px; background: #15241b80; }
@@ -190,16 +189,6 @@
     .settings-card + .settings-card { margin-top: 12px; }
     .settings-card h3 { margin: 0 0 5px; font-size: 14px; }
     .settings-note { margin: 0 0 15px; color: var(--muted); font-size: 11px; }
-    .report-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 15px; }
-    .report-summary-card { padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
-    .report-summary-label { color: var(--muted); font-size: 10px; font-weight: 700; }
-    .report-summary-value { margin-top: 3px; font-size: 17px; font-weight: 850; }
-    .report-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
-    .report-table { width: 100%; border-collapse: collapse; text-align: left; }
-    .report-table th, .report-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); font-size: 11px; white-space: nowrap; }
-    .report-table th { color: #78857b; background: #f8faf8; font-size: 10px; text-transform: uppercase; }
-    .report-table tr:last-child td { border-bottom: 0; }
-    .report-empty { padding: 30px 12px; color: var(--muted); text-align: center; }
     .lock-screen { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: #f5f8f4; }
     .lock-screen[hidden] { display: none; }
     .lock-card { width: min(360px, 100%); padding: 25px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--shadow); text-align: center; }
@@ -207,8 +196,6 @@
     .lock-card h1 { margin: 12px 0 5px; font-size: 22px; }
     .lock-card p { margin: 0 0 16px; color: var(--muted); font-size: 12px; }
     .lock-card .field-input { margin-bottom: 10px; text-align: left; letter-spacing: normal; }
-    .lock-card .secondary-btn { width: 100%; margin-top: 10px; }
-    .auth-divider { margin: 12px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
     .lock-error { min-height: 18px; margin: 0 0 8px !important; color: #b42318 !important; }
 
     @media (max-width: 1100px) {
@@ -237,9 +224,7 @@
       .logo-frame { width: 94px; height: 39px; }
       .today { font-size: 10px; }
       .install-btn { min-height: 29px; font-size: 10px; }
-      .account-email { max-width: 105px; font-size: 9px; }
       .stats { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-      .report-summary { grid-template-columns: 1fr; }
       .stat-card { min-height: 69px; padding: 10px; gap: 8px; }
       .stat-icon { flex-basis: 31px; width: 31px; height: 31px; font-size: 14px; }
       .stat-label { font-size: 9px; }
@@ -283,11 +268,10 @@
         <button type="button" class="nav-item active" data-view="billing" aria-current="page"><span class="nav-icon">▦</span> Billing / POS</button>
         <button type="button" class="nav-item" data-view="history"><span class="nav-icon">◷</span> Sales history</button>
         <button type="button" class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Settings</button>
-        <button type="button" class="nav-item" data-view="reports" id="reports-nav" hidden><span class="nav-icon">▤</span> Team reports</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="shop-status"><span class="online-dot"></span> Shop is ready</div>
-        <div class="sidebar-hint" id="sync-status">Connecting to live sync...</div>
+        <div class="sidebar-hint">Data saved on this device only</div>
       </div>
     </aside>
 
@@ -299,8 +283,6 @@
         </div>
         <div class="top-right">
           <div class="today" id="today"></div>
-          <div class="account-email" id="account-email" hidden></div>
-          <button type="button" class="secondary-btn" id="sign-out" hidden>Sign out</button>
           <div class="logo-frame"><img src="assets/ncl-logo.jpg" alt="NCL Solutions logo"></div>
           <button type="button" class="install-btn" id="install-app">＋ Install app</button>
         </div>
@@ -379,43 +361,21 @@
 
       <section class="history-panel settings-panel" id="settings-view" aria-labelledby="settings-title" hidden>
         <div class="section-heading">
-          <div><h2 id="settings-title">Account settings</h2><div class="subheading">Your signed-in account details</div></div>
+          <div><h2 id="settings-title">Settings</h2><div class="subheading">Manage this device's app lock</div></div>
         </div>
         <div class="settings-card">
-          <form id="profile-form">
-            <div class="form-field"><label for="profile-name">Your name</label><input class="field-input" id="profile-name" maxlength="80" autocomplete="name" required></div>
-            <p class="settings-note" id="profile-email"></p>
-            <p class="form-note">User accounts are invited by the administrator. Sales reports identify the account signed in when each bill is completed.</p>
-            <div class="modal-actions"><button type="submit" class="primary-btn">Save name</button></div>
+          <h3>Change lock code</h3>
+          <p class="settings-note">The PIN is stored on this device only. Cloud sync and team reports are off.</p>
+          <form id="lock-code-form">
+            <div class="form-grid">
+              <div class="form-field full"><label for="current-lock-code">Current PIN</label><input class="field-input" id="current-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="current-password" required></div>
+              <div class="form-field"><label for="new-lock-code">New PIN</label><input class="field-input" id="new-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="new-password" required></div>
+              <div class="form-field"><label for="confirm-lock-code">Confirm new PIN</label><input class="field-input" id="confirm-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="new-password" required></div>
+            </div>
+            <p class="form-note">Use 4–12 digits. The initial PIN is 2580. Set the same PIN separately on other devices.</p>
+            <div class="modal-actions"><button type="submit" class="primary-btn">Save PIN</button></div>
           </form>
-        </div>
-        <div class="settings-card">
-          <form id="password-form">
-            <h3>Change password</h3>
-            <div class="form-field"><label for="current-password">Current password</label><input class="field-input" id="current-password" type="password" autocomplete="current-password" required></div>
-            <div class="form-field"><label for="new-password">New password</label><input class="field-input" id="new-password" type="password" autocomplete="new-password" minlength="8" required></div>
-            <div class="form-field"><label for="confirm-password">Confirm new password</label><input class="field-input" id="confirm-password" type="password" autocomplete="new-password" minlength="8" required></div>
-            <p class="form-note">Use at least 8 characters. Your current password is required to confirm this change.</p>
-            <div class="modal-actions"><button type="submit" class="primary-btn" id="change-password-button">Change password</button></div>
-          </form>
-        </div>
-      </section>
-
-      <section class="history-panel" id="reports-view" aria-labelledby="reports-title" hidden>
-        <div class="section-heading">
-          <div><h2 id="reports-title">Team reports</h2><div class="subheading">Sales, profit and customer details by team member</div></div>
-          <button type="button" class="secondary-btn" id="refresh-reports">Refresh</button>
-        </div>
-        <div class="report-summary" aria-label="Team report totals">
-          <div class="report-summary-card"><div class="report-summary-label">Bills</div><div class="report-summary-value" id="report-count">0</div></div>
-          <div class="report-summary-card"><div class="report-summary-label">Total sales</div><div class="report-summary-value" id="report-sales-total">Rs 0</div></div>
-          <div class="report-summary-card"><div class="report-summary-label">Total profit</div><div class="report-summary-value" id="report-profit-total">Rs 0</div></div>
-        </div>
-        <div class="report-table-wrap">
-          <table class="report-table">
-            <thead><tr><th>Team member</th><th>Date</th><th>Bill</th><th>Sales</th><th>Profit</th><th>Customer</th></tr></thead>
-            <tbody id="report-rows"><tr><td class="report-empty" colspan="6">Sign in as an administrator to load reports.</td></tr></tbody>
-          </table>
+          <div class="modal-actions settings-actions"><button type="button" class="secondary-btn" id="lock-app">Lock app now</button></div>
         </div>
       </section>
     </main>
@@ -460,18 +420,14 @@
       </form>
     </section>
   </div>
-  <div class="lock-screen" id="auth-screen">
-    <form class="lock-card" id="login-form" role="dialog" aria-modal="true" aria-labelledby="login-title">
+  <div class="lock-screen" id="lock-screen">
+    <form class="lock-card" id="unlock-form" role="dialog" aria-modal="true" aria-labelledby="lock-title">
       <img src="assets/ncl-logo.jpg" alt="NCL Solutions">
-      <h1 id="login-title">Sign in to NCL Billing</h1>
-      <p id="login-description">Use your invited email or Google account. New users need an admin invite.</p>
-      <input class="field-input" id="login-email" type="email" autocomplete="username" placeholder="Email address" aria-label="Email address" required>
-      <input class="field-input" id="login-password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
-      <input class="field-input" id="invite-password-confirm" type="password" autocomplete="new-password" placeholder="Confirm password" aria-label="Confirm password" hidden>
-      <p class="lock-error" id="login-error" role="alert"></p>
-      <button type="submit" class="primary-btn" id="login-button">Sign in</button>
-      <p class="auth-divider" id="auth-divider">or</p>
-      <button type="button" class="secondary-btn" id="google-login-button">Continue with Google</button>
+      <h1 id="lock-title">App locked</h1>
+      <p>Enter the PIN to continue.</p>
+      <input class="field-input" id="unlock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="current-password" aria-label="PIN" required>
+      <p class="lock-error" id="unlock-error" role="alert"></p>
+      <button type="submit" class="primary-btn" id="unlock-button">Unlock</button>
     </form>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -484,9 +440,8 @@
       const SALES_KEY = "ncl-pos-sales-v1";
       const CUSTOMERS_KEY = "ncl-pos-customers-v1";
       const AUTH_SESSION_KEY = "ncl-auth-session-v1";
-      const SUPABASE_URL = "https://cowgnklwvscotchosktf.supabase.co";
-      const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNvd2dua2x3dnNjb3RjaG9za3RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MzAxMDMsImV4cCI6MjExNDEwNjEwM30.a3zRZzHJmZcR2NFSwhEDNbsvLb672oqs2ErZDccLSnU";
-      const SYNC_ROW_ID = "ncl-main-shop";
+      const LOCK_CODE_KEY = "ncl-pos-lock-code-hash-v1";
+      const DEFAULT_LOCK_CODE_HASH = "ed946f65d2c785d90e827c5ffd879ce3b49c68d4c88013074176a7e73bc58bcf";
       const defaultProducts = [];
       const readStore = (key, fallback) => {
         try {
@@ -509,19 +464,32 @@
       let selectedCategory = "All items";
       let sortAscending = true;
       let toastTimer;
-      let remoteSyncTimer;
-      let remoteSyncInFlight = false;
-      let syncIntervalStarted = false;
-      let applyingRemoteState = false;
-      let authSession = readAuthSession();
-      let currentProfile = null;
-      let reportsLoading = false;
+      let lockCodeHash = DEFAULT_LOCK_CODE_HASH;
       const $ = (selector) => document.querySelector(selector);
+      try {
+        localStorage.removeItem(AUTH_SESSION_KEY);
+      } catch (error) {
+        console.error("Could not clear the previous account session from this device.", error);
+      }
+      const callbackParams = new URLSearchParams(location.hash.slice(1));
+      if (callbackParams.has("access_token") || callbackParams.has("refresh_token")) {
+        history.replaceState(null, document.title, location.pathname + location.search);
+      }
+      try {
+        lockCodeHash = localStorage.getItem(LOCK_CODE_KEY) || DEFAULT_LOCK_CODE_HASH;
+      } catch (error) {
+        console.error("Could not read the saved app PIN.", error);
+      }
+      async function hashLockCode(code) {
+        if (!window.crypto || !window.crypto.subtle) throw new Error("PIN codes require a secure HTTPS connection.");
+        const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+        return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
       const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       })[char]);
       const money = (amount) => "Rs " + Number(amount || 0).toLocaleString("en-LK");
-      const save = (sync = true) => {
+      const save = () => {
         const values = [
           [STORE_KEY, JSON.stringify(products)],
           [SALES_KEY, JSON.stringify(sales)],
@@ -531,7 +499,6 @@
         try {
           previous = values.map(([key]) => [key, localStorage.getItem(key)]);
           values.forEach(([key, value]) => localStorage.setItem(key, value));
-          if (sync) queueRemoteSync();
           return true;
         } catch (error) {
           console.error("Could not save shop data.", error);
@@ -555,292 +522,11 @@
         toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
       };
 
-      function readAuthSession() {
-        try {
-          const value = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY));
-          return value && value.access_token && value.refresh_token && value.user && value.user.id
-            ? value
-            : null;
-        } catch (error) {
-          console.error("Could not read the saved account session.", error);
-          return null;
-        }
-      }
-
-      function storeAuthSession(value, passwordSetupRequired = false) {
-        const expiresIn = Number(value.expires_in) || 3600;
-        const nextSession = {
-          access_token: value.access_token,
-          refresh_token: value.refresh_token,
-          expires_at: Date.now() + expiresIn * 1000,
-          user: value.user,
-          password_setup_required: passwordSetupRequired
-        };
-        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(nextSession));
-        authSession = nextSession;
-      }
-
-      function clearAuthSession() {
-        authSession = null;
-        currentProfile = null;
-        try {
-          localStorage.removeItem(AUTH_SESSION_KEY);
-        } catch (error) {
-          console.error("Could not clear the saved account session.", error);
-        }
-        $("#account-email").hidden = true;
-        $("#sign-out").hidden = true;
-        $("#reports-nav").hidden = true;
-        $("#auth-screen").hidden = false;
-        setInvitePasswordMode(false);
-      }
-
-      function showLoginError(message) {
-        $("#login-error").textContent = message;
-        $("#login-password").value = "";
-        $("#invite-password-confirm").value = "";
-      }
-
-      async function responseError(response, fallback) {
-        try {
-          const body = await response.json();
-          return body.msg || body.message || body.error_description || body.error || fallback;
-        } catch {
-          return fallback;
-        }
-      }
-
-      async function refreshAuthSession() {
-        if (!authSession || !authSession.refresh_token) throw new Error("Please sign in again.");
-        const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ refresh_token: authSession.refresh_token })
-        });
-        if (!response.ok) {
-          const message = await responseError(response, "Your session expired. Please sign in again.");
-          clearAuthSession();
-          showLoginError(message);
-          throw new Error(message);
-        }
-        storeAuthSession(await response.json(), Boolean(authSession.password_setup_required));
-      }
-
-      async function authenticatedFetch(url, options = {}) {
-        if (!authSession) throw new Error("Please sign in to continue.");
-        if (Number(authSession.expires_at) <= Date.now() + 60000) await refreshAuthSession();
-        const send = () => fetch(url, {
-          ...options,
-          headers: {
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            Authorization: `Bearer ${authSession.access_token}`,
-            ...(options.headers || {})
-          }
-        });
-        let response = await send();
-        if (response.status === 401) {
-          await refreshAuthSession();
-          response = await send();
-        }
-        if (response.status === 401) {
-          clearAuthSession();
-          showLoginError("Your session expired. Please sign in again.");
-          throw new Error("Your session expired. Please sign in again.");
-        }
-        return response;
-      }
-
-      async function loadCurrentProfile() {
-        if (!authSession || !authSession.user || !authSession.user.id) throw new Error("Please sign in to continue.");
-        const response = await authenticatedFetch(
-          `${SUPABASE_URL}/rest/v1/ncl_app_users?select=user_id,display_name,role&user_id=eq.${encodeURIComponent(authSession.user.id)}&limit=1`,
-          { cache: "no-store" }
-        );
-        if (!response.ok) throw new Error(await responseError(response, "Could not load your account profile."));
-        const rows = await response.json();
-        if (!Array.isArray(rows) || !rows[0]) {
-          throw new Error("This account is not activated for NCL Billing. Contact the administrator.");
-        }
-        currentProfile = rows[0];
-      }
-
-      async function signIn(email, password) {
-        const response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ email, password })
-        });
-        if (!response.ok) throw new Error(await responseError(response, "Sign-in failed. Check your email and password."));
-        storeAuthSession(await response.json());
-        await loadCurrentProfile();
-        await showSignedInApp();
-      }
-
-      function setInvitePasswordMode(active) {
-        $("#login-title").textContent = active ? "Set your NCL Billing password" : "Sign in to NCL Billing";
-        $("#login-description").textContent = active
-          ? "Choose a password for your invited team account."
-          : "Use your invited email or Google account. New users need an admin invite.";
-        $("#login-email").readOnly = active;
-        $("#login-password").autocomplete = active ? "new-password" : "current-password";
-        $("#login-password").placeholder = active ? "New password (at least 8 characters)" : "Password";
-        $("#login-password").minLength = active ? 8 : 0;
-        $("#invite-password-confirm").hidden = !active;
-        $("#invite-password-confirm").required = active;
-        $("#auth-divider").hidden = active;
-        $("#google-login-button").hidden = active;
-        $("#login-button").textContent = active ? "Save password" : "Sign in";
-      }
-
-      function signInWithGoogle() {
-        const redirectTo = `${location.origin}${location.pathname}`;
-        const authorizationUrl = new URL(`${SUPABASE_URL}/auth/v1/authorize`);
-        authorizationUrl.searchParams.set("provider", "google");
-        authorizationUrl.searchParams.set("redirect_to", redirectTo);
-        location.assign(authorizationUrl.toString());
-      }
-
-      async function restoreAuthCallback() {
-        const params = new URLSearchParams(location.hash.slice(1));
-        const isInvitation = params.get("type") === "invite";
-        const accessToken = params.get("access_token");
-        const refreshToken = params.get("refresh_token");
-        const authError = params.get("error_description") || params.get("error");
-        if (!isInvitation && !accessToken && !authError) return false;
-        history.replaceState(null, document.title, location.pathname + location.search);
-        if (authError) {
-          showLoginError(authError);
-          return true;
-        }
-        if (!accessToken || !refreshToken) {
-          showLoginError(isInvitation
-            ? "This invitation link is incomplete or expired. Ask the administrator to send a new invite."
-            : "Google sign-in did not complete. Please try again.");
-          return true;
-        }
-        try {
-          const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-            headers: {
-              apikey: SUPABASE_PUBLISHABLE_KEY,
-              Authorization: `Bearer ${accessToken}`
-            },
-            cache: "no-store"
-          });
-          if (!response.ok) throw new Error(await responseError(response, "This invitation link is invalid or expired."));
-          const user = await response.json();
-          storeAuthSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-            expires_in: Number(params.get("expires_in")) || 3600,
-            user
-          }, isInvitation);
-          if (isInvitation) {
-            $("#login-email").value = user.email || "";
-            setInvitePasswordMode(true);
-          } else {
-            setInvitePasswordMode(false);
-            await loadCurrentProfile();
-            await showSignedInApp();
-          }
-          return true;
-        } catch (error) {
-          console.error(isInvitation ? "Could not accept the team invitation." : "Could not complete Google sign-in.", error);
-          clearAuthSession();
-          showLoginError(error.message || (isInvitation
-            ? "This invitation link is invalid or expired."
-            : "This Google account is not invited to NCL Billing."));
-          return true;
-        }
-      }
-
-      async function setInvitedAccountPassword(password) {
-        if (!authSession || !authSession.password_setup_required) throw new Error("Open your invitation link again to set your password.");
-        const response = await authenticatedFetch(`${SUPABASE_URL}/auth/v1/user`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password })
-        });
-        if (!response.ok) throw new Error(await responseError(response, "Could not set your password."));
-        const user = await response.json();
-        const expiresIn = Math.max(1, (Number(authSession.expires_at) - Date.now()) / 1000);
-        storeAuthSession({ ...authSession, expires_in: expiresIn, user }, false);
-        setInvitePasswordMode(false);
-        await loadCurrentProfile();
-        await showSignedInApp();
-      }
-
-      async function changeAccountPassword(currentPassword, newPassword) {
-        if (!authSession || !authSession.user || !authSession.user.email) throw new Error("Please sign in again.");
-        const signInResponse = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ email: authSession.user.email, password: currentPassword })
-        });
-        if (!signInResponse.ok) throw new Error(await responseError(signInResponse, "Your current password is incorrect."));
-        const renewedSession = await signInResponse.json();
-        if (!renewedSession.user || renewedSession.user.id !== authSession.user.id) {
-          throw new Error("The confirmed account did not match the signed-in user.");
-        }
-        storeAuthSession(renewedSession);
-        const response = await authenticatedFetch(`${SUPABASE_URL}/auth/v1/user`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password: newPassword })
-        });
-        if (!response.ok) throw new Error(await responseError(response, "Could not change your password."));
-        const updatedUser = await response.json();
-        authSession.user = updatedUser;
-        localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(authSession));
-      }
-
-      async function showSignedInApp() {
-        $("#auth-screen").hidden = true;
-        $("#login-error").textContent = "";
-        $("#account-email").textContent = authSession.user.email || currentProfile.display_name;
-        $("#account-email").hidden = false;
-        $("#profile-name").value = currentProfile.display_name;
-        $("#profile-email").textContent = authSession.user.email || "";
-        const isAdmin = currentProfile.role === "admin";
-        $("#reports-nav").hidden = !isAdmin;
-        $("#sign-out").hidden = false;
-        showView("billing");
-        render();
-        await syncFromSupabase();
-        if (!syncIntervalStarted) {
-          syncIntervalStarted = true;
-          setInterval(() => {
-            if (!document.hidden && authSession) syncFromSupabase(false);
-          }, 3000);
-        }
-      }
-
-      async function signOut() {
-        if (authSession) {
-          try {
-            const response = await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
-              method: "POST",
-              headers: {
-                apikey: SUPABASE_PUBLISHABLE_KEY,
-                Authorization: `Bearer ${authSession.access_token}`
-              }
-            });
-            if (!response.ok) console.error("Remote sign-out failed.", await responseError(response, "Unknown sign-out error."));
-          } catch (error) {
-            console.error("Could not contact Supabase during sign-out.", error);
-          }
-        }
-        clearAuthSession();
-        showLoginError("");
-        $("#login-email").focus();
+      function lockApp() {
+        $("#unlock-form").reset();
+        $("#unlock-error").textContent = "";
+        $("#lock-screen").hidden = false;
+        $("#unlock-code").focus();
       }
       try {
         localStorage.removeItem(LEGACY_STORE_KEY);
@@ -870,105 +556,6 @@
         } finally {
           URL.revokeObjectURL(imageUrl);
         }
-      }
-
-      function setSyncStatus(message, isOnline = true) {
-        const status = $("#sync-status");
-        if (status) {
-          status.textContent = message;
-          status.style.color = isOnline ? "" : "#b42318";
-        }
-      }
-
-      function getLocalSnapshot() {
-        return {
-          products,
-          sales,
-          customers,
-          updatedAt: new Date().toISOString()
-        };
-      }
-
-      function applyRemoteSnapshot(snapshot) {
-        if (!snapshot || typeof snapshot !== "object") return false;
-        applyingRemoteState = true;
-        try {
-          if (Array.isArray(snapshot.products)) {
-            products = snapshot.products.map((product) => ({
-              ...product,
-              cost: Number.isFinite(Number(product.cost)) ? Number(product.cost) : 0
-            }));
-            localStorage.setItem(STORE_KEY, JSON.stringify(products));
-          }
-          if (Array.isArray(snapshot.sales)) {
-            sales = snapshot.sales;
-            localStorage.setItem(SALES_KEY, JSON.stringify(sales));
-          }
-          if (Array.isArray(snapshot.customers)) {
-            customers = snapshot.customers;
-            localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
-          }
-          render();
-          return true;
-        } finally {
-          applyingRemoteState = false;
-        }
-      }
-
-      async function syncFromSupabase(showStatus = true) {
-        if (remoteSyncInFlight || !authSession) return;
-        remoteSyncInFlight = true;
-        if (showStatus) setSyncStatus("Syncing live data...");
-        try {
-          const response = await authenticatedFetch(
-            `${SUPABASE_URL}/rest/v1/ncl_app_state?select=data&id=eq.${encodeURIComponent(SYNC_ROW_ID)}&limit=1`,
-            { cache: "no-store" }
-          );
-          if (!response.ok) throw new Error(`Live sync read failed (${response.status}).`);
-          const rows = await response.json();
-          if (Array.isArray(rows) && rows[0] && rows[0].data) {
-            applyRemoteSnapshot(rows[0].data);
-          } else {
-            await pushLocalStateToSupabase();
-          }
-          setSyncStatus("Live sync active");
-        } catch (error) {
-          console.error("Could not sync live shop data.", error);
-          setSyncStatus("Offline - local changes saved", false);
-        } finally {
-          remoteSyncInFlight = false;
-        }
-      }
-
-      async function pushLocalStateToSupabase() {
-        const response = await authenticatedFetch(`${SUPABASE_URL}/rest/v1/ncl_app_state`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates,return=minimal"
-          },
-          body: JSON.stringify({
-            id: SYNC_ROW_ID,
-            data: getLocalSnapshot(),
-            updated_at: new Date().toISOString()
-          })
-        });
-        if (!response.ok) throw new Error(`Live sync write failed (${response.status}).`);
-      }
-
-      function queueRemoteSync() {
-        if (applyingRemoteState) return;
-        clearTimeout(remoteSyncTimer);
-        setSyncStatus("Saving to live shop...");
-        remoteSyncTimer = setTimeout(async () => {
-          try {
-            await pushLocalStateToSupabase();
-            setSyncStatus("Live sync active");
-          } catch (error) {
-            console.error("Could not save live shop data.", error);
-            setSyncStatus("Offline - local changes saved", false);
-          }
-        }, 350);
       }
 
       const todayKey = () => new Date().toLocaleDateString("en-CA");
@@ -1078,65 +665,14 @@
         }).join("") : `<div class="history-empty"><strong>No completed bills yet</strong>Completed sales will appear here.</div>`;
       }
 
-      function renderReports(reports) {
-        const totalSales = reports.reduce((sum, report) => sum + Number(report.sale_total || 0), 0);
-        const totalProfit = reports.reduce((sum, report) => sum + Number(report.profit || 0), 0);
-        $("#report-count").textContent = reports.length.toLocaleString("en-LK");
-        $("#report-sales-total").textContent = money(totalSales);
-        $("#report-profit-total").textContent = money(totalProfit);
-        $("#report-rows").innerHTML = reports.length ? reports.map((report) => {
-          const date = new Date(report.created_at);
-          const dateLabel = Number.isFinite(date.getTime()) ? date.toLocaleString("en-LK") : "Date unavailable";
-          const customer = [report.customer_name, report.customer_phone].filter(Boolean).join(" · ") || "—";
-          return `<tr>
-            <td>${escapeHTML(report.display_name || "Team member")}</td>
-            <td>${escapeHTML(dateLabel)}</td>
-            <td>${escapeHTML(report.bill_number || "—")}</td>
-            <td>${money(report.sale_total)}</td>
-            <td>${money(report.profit)}</td>
-            <td>${escapeHTML(customer)}</td>
-          </tr>`;
-        }).join("") : `<tr><td class="report-empty" colspan="6">No sales reports yet. Reports start when team members complete sales after signing in.</td></tr>`;
-      }
-
-      async function loadAdminReports() {
-        if (!currentProfile || currentProfile.role !== "admin" || reportsLoading) return;
-        reportsLoading = true;
-        $("#refresh-reports").disabled = true;
-        try {
-          const response = await authenticatedFetch(
-            `${SUPABASE_URL}/rest/v1/ncl_admin_sales_report?select=display_name,bill_number,sale_total,profit,customer_name,customer_phone,created_at&order=created_at.desc&limit=1000`,
-            { cache: "no-store" }
-          );
-          if (!response.ok) throw new Error(await responseError(response, "Could not load team reports."));
-          const reports = await response.json();
-          if (!Array.isArray(reports)) throw new Error("The team reports response was invalid.");
-          renderReports(reports);
-        } catch (error) {
-          console.error("Could not load team reports.", error);
-          showToast(error.message || "Could not load team reports.");
-        } finally {
-          reportsLoading = false;
-          $("#refresh-reports").disabled = false;
-        }
-      }
-
       function showView(view) {
-        if (view === "reports" && (!currentProfile || currentProfile.role !== "admin")) {
-          showToast("Administrator access is required to view team reports.");
-          view = "billing";
-        }
         const historyActive = view === "history";
         const settingsActive = view === "settings";
-        const reportsActive = view === "reports";
-        $("#billing-view").hidden = historyActive || settingsActive || reportsActive;
+        $("#billing-view").hidden = historyActive || settingsActive;
         $("#history-view").hidden = !historyActive;
         $("#settings-view").hidden = !settingsActive;
-        $("#reports-view").hidden = !reportsActive;
         $("#workspace-title").textContent = historyActive ? "Sales history"
-          : settingsActive ? "Settings"
-          : reportsActive ? "Team reports"
-          : "Billing desk";
+          : settingsActive ? "Settings" : "Billing desk";
         document.querySelectorAll("[data-view]").forEach((button) => {
           const active = button.dataset.view === view;
           button.classList.toggle("active", active);
@@ -1144,7 +680,6 @@
           else button.removeAttribute("aria-current");
         });
         if (historyActive) renderHistory();
-        if (reportsActive) loadAdminReports();
       }
 
       function renderFilters() {
@@ -1477,37 +1012,6 @@
         return true;
       }
 
-      async function recordSaleReport(data) {
-        if (!authSession || !currentProfile) throw new Error("Please sign in again before completing a sale.");
-        const profit = data.billItems.reduce((sum, { item, quantity }) =>
-          sum + ((Number(item.price) - (Number(item.cost) || 0)) * quantity), 0);
-        const response = await authenticatedFetch(
-          `${SUPABASE_URL}/rest/v1/ncl_sales_reports?on_conflict=user_id,bill_number`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Prefer: "resolution=ignore-duplicates,return=minimal"
-            },
-            body: JSON.stringify({
-              user_id: authSession.user.id,
-              bill_number: data.billNumber,
-              sale_total: data.total,
-              profit,
-              customer_name: [data.customer.shopName, data.customer.contactName].filter(Boolean).join(" / "),
-              customer_phone: data.customer.phone || "",
-              items: data.billItems.map(({ item, quantity }) => ({
-                name: item.name,
-                quantity,
-                price: item.price,
-                cost: Number(item.cost) || 0
-              }))
-            })
-          }
-        );
-        if (!response.ok) throw new Error(await responseError(response, "Could not save this sale to team reports."));
-      }
-
       async function downloadBillPDF() {
         const data = getBillData();
         if (!validateBill(data, "downloading the bill")) return;
@@ -1558,7 +1062,7 @@
         }
       }
 
-      async function printCurrentBill(completed) {
+      function printCurrentBill(completed) {
         const data = getBillData();
         if (!validateBill(data, "printing the bill")) return;
         if (completed) {
@@ -1579,26 +1083,14 @@
               cost: Number(item.cost) || 0
             }))
           });
-          if (!save(false)) {
+          if (!save()) {
             data.billItems.forEach(({ item, quantity }) => { item.stock += quantity; });
             customers = previousCustomers;
             sales.pop();
+            $("#complete-sale").disabled = false;
             render();
             return;
           }
-          try {
-            await recordSaleReport(data);
-          } catch (error) {
-            console.error("Could not save the team sale report.", error);
-            data.billItems.forEach(({ item, quantity }) => { item.stock += quantity; });
-            customers = previousCustomers;
-            sales.pop();
-            if (!save(false)) console.error("Could not restore the local sale after report saving failed.");
-            render();
-            showToast(error.message || "Sale was not completed because its team report could not be saved.");
-            return;
-          }
-          queueRemoteSync();
           cart = {};
           render();
           showToast("Sale completed. Your bill is ready to print.");
@@ -1641,85 +1133,59 @@
       document.querySelectorAll("[data-view]").forEach((button) => {
         button.addEventListener("click", () => showView(button.dataset.view));
       });
-      $("#login-form").addEventListener("submit", async (event) => {
+      $("#unlock-form").addEventListener("submit", async (event) => {
         event.preventDefault();
-        const button = $("#login-button");
+        const button = $("#unlock-button");
         button.disabled = true;
-        $("#login-error").textContent = "";
         try {
-          if (authSession && authSession.password_setup_required) {
-            const password = $("#login-password").value;
-            if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
-            if (password !== $("#invite-password-confirm").value) throw new Error("The passwords do not match.");
-            await setInvitedAccountPassword(password);
-          } else {
-            await signIn($("#login-email").value.trim(), $("#login-password").value);
+          const enteredHash = await hashLockCode($("#unlock-code").value);
+          if (enteredHash !== lockCodeHash) {
+            $("#unlock-error").textContent = "Incorrect PIN. Try again.";
+            $("#unlock-code").select();
+            return;
           }
+          $("#unlock-error").textContent = "";
+          $("#lock-screen").hidden = true;
+          event.currentTarget.reset();
         } catch (error) {
-          console.error("Could not sign in to NCL Billing.", error);
-          showLoginError(error.message || "Sign-in failed. Check your email and password.");
+          console.error("Could not verify the app PIN.", error);
+          $("#unlock-error").textContent = error.message || "Could not verify the PIN.";
         } finally {
           button.disabled = false;
         }
       });
-      $("#google-login-button").addEventListener("click", signInWithGoogle);
-      $("#sign-out").addEventListener("click", signOut);
-      $("#profile-form").addEventListener("submit", async (event) => {
+      $("#lock-code-form").addEventListener("submit", async (event) => {
         event.preventDefault();
-        const displayName = $("#profile-name").value.trim();
-        if (!displayName) {
-          showToast("Enter your name.");
+        const currentCode = $("#current-lock-code").value;
+        const newCode = $("#new-lock-code").value;
+        if (!/^\d{4,12}$/.test(newCode)) {
+          showToast("Use a new PIN with 4–12 digits.");
           return;
         }
-        try {
-          const response = await authenticatedFetch(
-            `${SUPABASE_URL}/rest/v1/ncl_app_users?user_id=eq.${encodeURIComponent(currentProfile.user_id)}`,
-            {
-              method: "PATCH",
-              headers: {
-                "Content-Type": "application/json",
-                Prefer: "return=representation"
-              },
-              body: JSON.stringify({ display_name: displayName })
-            }
-          );
-          if (!response.ok) throw new Error(await responseError(response, "Could not save your name."));
-          const rows = await response.json();
-          if (!Array.isArray(rows) || !rows[0]) throw new Error("The account name was not updated.");
-          currentProfile = rows[0];
-          $("#account-email").textContent = authSession.user.email || currentProfile.display_name;
-          showToast("Account name saved.");
-        } catch (error) {
-          console.error("Could not update the account name.", error);
-          showToast(error.message || "Could not save your name.");
-        }
-      });
-      $("#password-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const currentPassword = $("#current-password").value;
-        const newPassword = $("#new-password").value;
-        if (newPassword.length < 8) {
-          showToast("Use a new password with at least 8 characters.");
+        if (newCode !== $("#confirm-lock-code").value) {
+          showToast("The new PINs do not match.");
           return;
         }
-        if (newPassword !== $("#confirm-password").value) {
-          showToast("The new passwords do not match.");
-          return;
-        }
-        const button = $("#change-password-button");
+        const button = event.currentTarget.querySelector('button[type="submit"]');
         button.disabled = true;
         try {
-          await changeAccountPassword(currentPassword, newPassword);
-          $("#password-form").reset();
-          showToast("Password changed successfully.");
+          if (await hashLockCode(currentCode) !== lockCodeHash) {
+            showToast("The current PIN is incorrect.");
+            return;
+          }
+          const nextHash = await hashLockCode(newCode);
+          localStorage.setItem(LOCK_CODE_KEY, nextHash);
+          lockCodeHash = nextHash;
+          event.currentTarget.reset();
+          showToast("App PIN changed on this device.");
         } catch (error) {
-          console.error("Could not change the account password.", error);
-          showToast(error.message || "Could not change your password.");
+          console.error("Could not change the app PIN.", error);
+          showToast(error.message || "Could not change the app PIN.");
         } finally {
           button.disabled = false;
         }
       });
-      $("#refresh-reports").addEventListener("click", loadAdminReports);
+      $("#lock-app").addEventListener("click", lockApp);
       $("#filters").addEventListener("click", (event) => {
         const button = event.target.closest("[data-category]");
         if (!button) return;
@@ -1866,30 +1332,7 @@
       }
 
       render();
-      async function restoreSession() {
-        if (!authSession) return;
-        try {
-          if (Number(authSession.expires_at) <= Date.now() + 60000) await refreshAuthSession();
-          if (authSession.password_setup_required) {
-            $("#login-email").value = authSession.user.email || "";
-            setInvitePasswordMode(true);
-            return;
-          }
-          await loadCurrentProfile();
-          await showSignedInApp();
-        } catch (error) {
-          console.error("Could not restore the signed-in account.", error);
-          clearAuthSession();
-          showLoginError(error.message || "Please sign in again.");
-        }
-      }
-      restoreAuthCallback().then((callbackHandled) => {
-        if (!callbackHandled) restoreSession();
-      }).catch((error) => {
-        console.error("Could not process the authentication callback.", error);
-        clearAuthSession();
-        showLoginError(error.message || "Could not complete sign-in.");
-      });
+      $("#unlock-code").focus();
     })();
   </script>
 </body>
