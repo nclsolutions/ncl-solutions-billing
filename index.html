@@ -207,6 +207,8 @@
     .lock-card h1 { margin: 12px 0 5px; font-size: 22px; }
     .lock-card p { margin: 0 0 16px; color: var(--muted); font-size: 12px; }
     .lock-card .field-input { margin-bottom: 10px; text-align: left; letter-spacing: normal; }
+    .lock-card .secondary-btn { width: 100%; margin-top: 10px; }
+    .auth-divider { margin: 12px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
     .lock-error { min-height: 18px; margin: 0 0 8px !important; color: #b42318 !important; }
 
     @media (max-width: 1100px) {
@@ -462,12 +464,14 @@
     <form class="lock-card" id="login-form" role="dialog" aria-modal="true" aria-labelledby="login-title">
       <img src="assets/ncl-logo.jpg" alt="NCL Solutions">
       <h1 id="login-title">Sign in to NCL Billing</h1>
-      <p id="login-description">Use your invited team account to continue.</p>
+      <p id="login-description">Use your invited email or Google account. New users need an admin invite.</p>
       <input class="field-input" id="login-email" type="email" autocomplete="username" placeholder="Email address" aria-label="Email address" required>
       <input class="field-input" id="login-password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
       <input class="field-input" id="invite-password-confirm" type="password" autocomplete="new-password" placeholder="Confirm password" aria-label="Confirm password" hidden>
       <p class="lock-error" id="login-error" role="alert"></p>
       <button type="submit" class="primary-btn" id="login-button">Sign in</button>
+      <p class="auth-divider" id="auth-divider">or</p>
+      <button type="button" class="secondary-btn" id="google-login-button">Continue with Google</button>
     </form>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -682,24 +686,42 @@
         $("#login-title").textContent = active ? "Set your NCL Billing password" : "Sign in to NCL Billing";
         $("#login-description").textContent = active
           ? "Choose a password for your invited team account."
-          : "Use your invited team account to continue.";
+          : "Use your invited email or Google account. New users need an admin invite.";
         $("#login-email").readOnly = active;
         $("#login-password").autocomplete = active ? "new-password" : "current-password";
         $("#login-password").placeholder = active ? "New password (at least 8 characters)" : "Password";
         $("#login-password").minLength = active ? 8 : 0;
         $("#invite-password-confirm").hidden = !active;
         $("#invite-password-confirm").required = active;
+        $("#auth-divider").hidden = active;
+        $("#google-login-button").hidden = active;
         $("#login-button").textContent = active ? "Save password" : "Sign in";
       }
 
-      async function restoreInvitation() {
+      function signInWithGoogle() {
+        const redirectTo = `${location.origin}${location.pathname}`;
+        const authorizationUrl = new URL(`${SUPABASE_URL}/auth/v1/authorize`);
+        authorizationUrl.searchParams.set("provider", "google");
+        authorizationUrl.searchParams.set("redirect_to", redirectTo);
+        location.assign(authorizationUrl.toString());
+      }
+
+      async function restoreAuthCallback() {
         const params = new URLSearchParams(location.hash.slice(1));
-        if (params.get("type") !== "invite") return false;
+        const isInvitation = params.get("type") === "invite";
         const accessToken = params.get("access_token");
         const refreshToken = params.get("refresh_token");
+        const authError = params.get("error_description") || params.get("error");
+        if (!isInvitation && !accessToken && !authError) return false;
         history.replaceState(null, document.title, location.pathname + location.search);
+        if (authError) {
+          showLoginError(authError);
+          return true;
+        }
         if (!accessToken || !refreshToken) {
-          showLoginError("This invitation link is incomplete or expired. Ask the administrator to send a new invite.");
+          showLoginError(isInvitation
+            ? "This invitation link is incomplete or expired. Ask the administrator to send a new invite."
+            : "Google sign-in did not complete. Please try again.");
           return true;
         }
         try {
@@ -717,13 +739,22 @@
             refresh_token: refreshToken,
             expires_in: Number(params.get("expires_in")) || 3600,
             user
-          }, true);
-          $("#login-email").value = user.email || "";
-          setInvitePasswordMode(true);
+          }, isInvitation);
+          if (isInvitation) {
+            $("#login-email").value = user.email || "";
+            setInvitePasswordMode(true);
+          } else {
+            setInvitePasswordMode(false);
+            await loadCurrentProfile();
+            await showSignedInApp();
+          }
           return true;
         } catch (error) {
-          console.error("Could not accept the team invitation.", error);
-          showLoginError(error.message || "This invitation link is invalid or expired.");
+          console.error(isInvitation ? "Could not accept the team invitation." : "Could not complete Google sign-in.", error);
+          clearAuthSession();
+          showLoginError(error.message || (isInvitation
+            ? "This invitation link is invalid or expired."
+            : "This Google account is not invited to NCL Billing."));
           return true;
         }
       }
@@ -1631,6 +1662,7 @@
           button.disabled = false;
         }
       });
+      $("#google-login-button").addEventListener("click", signInWithGoogle);
       $("#sign-out").addEventListener("click", signOut);
       $("#profile-form").addEventListener("submit", async (event) => {
         event.preventDefault();
@@ -1851,11 +1883,12 @@
           showLoginError(error.message || "Please sign in again.");
         }
       }
-      restoreInvitation().then((invitationHandled) => {
-        if (!invitationHandled) restoreSession();
+      restoreAuthCallback().then((callbackHandled) => {
+        if (!callbackHandled) restoreSession();
       }).catch((error) => {
-        console.error("Could not process the team invitation.", error);
-        showLoginError(error.message || "Could not process the team invitation.");
+        console.error("Could not process the authentication callback.", error);
+        clearAuthSession();
+        showLoginError(error.message || "Could not complete sign-in.");
       });
     })();
   </script>
