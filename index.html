@@ -184,6 +184,19 @@
     .price-preview-value.loss { color: #b42318; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
     #receipt { display: none; }
+    .settings-panel { max-width: 680px; }
+    .settings-card { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .settings-card h3 { margin: 0 0 5px; font-size: 14px; }
+    .settings-note { margin: 0 0 15px; color: var(--muted); font-size: 11px; }
+    .settings-actions { margin-top: 12px; }
+    .lock-screen { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: #f5f8f4; }
+    .lock-screen[hidden] { display: none; }
+    .lock-card { width: min(360px, 100%); padding: 25px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--shadow); text-align: center; }
+    .lock-card img { width: 110px; height: 55px; object-fit: contain; }
+    .lock-card h1 { margin: 12px 0 5px; font-size: 22px; }
+    .lock-card p { margin: 0 0 16px; color: var(--muted); font-size: 12px; }
+    .lock-card .field-input { margin-bottom: 10px; text-align: center; letter-spacing: 4px; }
+    .lock-error { min-height: 18px; margin: 0 0 8px !important; color: #b42318 !important; }
 
     @media (max-width: 1100px) {
       .app-shell { grid-template-columns: 185px minmax(0, 1fr); }
@@ -254,6 +267,7 @@
       <nav aria-label="Main navigation">
         <button type="button" class="nav-item active" data-view="billing" aria-current="page"><span class="nav-icon">▦</span> Billing / POS</button>
         <button type="button" class="nav-item" data-view="history"><span class="nav-icon">◷</span> Sales history</button>
+        <button type="button" class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Settings</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="shop-status"><span class="online-dot"></span> Shop is ready</div>
@@ -344,6 +358,26 @@
         </div>
         <div class="history-list" id="history-list" aria-live="polite"></div>
       </section>
+
+      <section class="history-panel settings-panel" id="settings-view" aria-labelledby="settings-title" hidden>
+        <div class="section-heading">
+          <div><h2 id="settings-title">Settings</h2><div class="subheading">Manage the shared app lock code</div></div>
+        </div>
+        <div class="settings-card">
+          <h3>Change lock code</h3>
+          <p class="settings-note">The new code will sync to the other app devices when online.</p>
+          <form id="lock-code-form">
+            <div class="form-grid">
+              <div class="form-field full"><label for="current-lock-code">Current lock code</label><input class="field-input" id="current-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="current-password" required></div>
+              <div class="form-field"><label for="new-lock-code">New lock code</label><input class="field-input" id="new-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="new-password" required></div>
+              <div class="form-field"><label for="confirm-lock-code">Confirm new code</label><input class="field-input" id="confirm-lock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="new-password" required></div>
+            </div>
+            <p class="form-note">Use 4–12 digits. The initial code is 2580.</p>
+            <div class="modal-actions"><button type="submit" class="primary-btn">Save lock code</button></div>
+          </form>
+          <div class="modal-actions settings-actions"><button type="button" class="secondary-btn" id="lock-app">Lock app now</button></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -386,6 +420,16 @@
       </form>
     </section>
   </div>
+  <div class="lock-screen" id="lock-screen">
+    <form class="lock-card" id="unlock-form" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+      <img src="assets/ncl-logo.jpg" alt="NCL Solutions">
+      <h1 id="lock-title">App locked</h1>
+      <p>Enter the lock code to continue.</p>
+      <input class="field-input" id="unlock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="current-password" aria-label="Lock code" required>
+      <p class="lock-error" id="unlock-error" role="alert"></p>
+      <button type="submit" class="primary-btn" id="unlock-button" disabled>Connecting…</button>
+    </form>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div id="receipt" aria-hidden="true"></div>
 
@@ -395,6 +439,8 @@
       const LEGACY_STORE_KEY = "ncl-pos-products-v1";
       const SALES_KEY = "ncl-pos-sales-v1";
       const CUSTOMERS_KEY = "ncl-pos-customers-v1";
+      const LOCK_CODE_KEY = "ncl-pos-lock-code-hash-v1";
+      const DEFAULT_LOCK_CODE_HASH = "ed946f65d2c785d90e827c5ffd879ce3b49c68d4c88013074176a7e73bc58bcf";
       const SUPABASE_URL = "https://cowgnklwvscotchosktf.supabase.co";
       const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNvd2dua2x3dnNjb3RjaG9za3RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg1MzAxMDMsImV4cCI6MjExNDEwNjEwM30.a3zRZzHJmZcR2NFSwhEDNbsvLb672oqs2ErZDccLSnU";
       const SYNC_ROW_ID = "ncl-main-shop";
@@ -422,8 +468,21 @@
       let toastTimer;
       let remoteSyncTimer;
       let remoteSyncInFlight = false;
+      let initialSyncComplete = false;
+      let appUnlocked = false;
       let applyingRemoteState = false;
       const $ = (selector) => document.querySelector(selector);
+      let lockCodeHash = DEFAULT_LOCK_CODE_HASH;
+      try {
+        lockCodeHash = localStorage.getItem(LOCK_CODE_KEY) || DEFAULT_LOCK_CODE_HASH;
+      } catch (error) {
+        console.error("Could not read the saved app lock code.", error);
+      }
+      async function hashLockCode(code) {
+        if (!window.crypto || !window.crypto.subtle) throw new Error("Lock codes require a secure HTTPS connection.");
+        const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+        return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
       const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       })[char]);
@@ -504,6 +563,7 @@
           products,
           sales,
           customers,
+          lockCodeHash,
           updatedAt: new Date().toISOString()
         };
       }
@@ -526,6 +586,12 @@
           if (Array.isArray(snapshot.customers)) {
             customers = snapshot.customers;
             localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
+          }
+          if (typeof snapshot.lockCodeHash === "string" && /^[a-f0-9]{64}$/.test(snapshot.lockCodeHash)) {
+            const lockCodeChanged = lockCodeHash !== snapshot.lockCodeHash;
+            lockCodeHash = snapshot.lockCodeHash;
+            localStorage.setItem(LOCK_CODE_KEY, lockCodeHash);
+            if (lockCodeChanged && appUnlocked) lockApp();
           }
           render();
           return true;
@@ -553,6 +619,9 @@
           const rows = await response.json();
           if (Array.isArray(rows) && rows[0] && rows[0].data) {
             applyRemoteSnapshot(rows[0].data);
+            if (typeof rows[0].data.lockCodeHash !== "string" || !/^[a-f0-9]{64}$/.test(rows[0].data.lockCodeHash)) {
+              await pushLocalStateToSupabase();
+            }
           } else {
             await pushLocalStateToSupabase();
           }
@@ -562,6 +631,11 @@
           setSyncStatus("Offline - local changes saved", false);
         } finally {
           remoteSyncInFlight = false;
+          if (!initialSyncComplete) {
+            initialSyncComplete = true;
+            $("#unlock-button").disabled = false;
+            $("#unlock-button").textContent = "Unlock";
+          }
         }
       }
 
@@ -707,9 +781,11 @@
 
       function showView(view) {
         const historyActive = view === "history";
-        $("#billing-view").hidden = historyActive;
+        const settingsActive = view === "settings";
+        $("#billing-view").hidden = historyActive || settingsActive;
         $("#history-view").hidden = !historyActive;
-        $("#workspace-title").textContent = historyActive ? "Sales history" : "Billing desk";
+        $("#settings-view").hidden = !settingsActive;
+        $("#workspace-title").textContent = historyActive ? "Sales history" : settingsActive ? "Settings" : "Billing desk";
         document.querySelectorAll("[data-view]").forEach((button) => {
           const active = button.dataset.view === view;
           button.classList.toggle("active", active);
@@ -717,6 +793,14 @@
           else button.removeAttribute("aria-current");
         });
         if (historyActive) renderHistory();
+      }
+
+      function lockApp() {
+        appUnlocked = false;
+        $("#unlock-form").reset();
+        $("#unlock-error").textContent = "";
+        $("#lock-screen").hidden = false;
+        $("#unlock-code").focus();
       }
 
       function renderFilters() {
@@ -1168,6 +1252,59 @@
       document.querySelectorAll("[data-view]").forEach((button) => {
         button.addEventListener("click", () => showView(button.dataset.view));
       });
+      $("#unlock-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!initialSyncComplete) return;
+        try {
+          const enteredHash = await hashLockCode($("#unlock-code").value);
+          if (enteredHash !== lockCodeHash) {
+            $("#unlock-error").textContent = "Incorrect lock code. Please try again.";
+            $("#unlock-code").select();
+            return;
+          }
+          appUnlocked = true;
+          $("#lock-screen").hidden = true;
+          $("#unlock-error").textContent = "";
+        } catch (error) {
+          console.error("Could not verify the app lock code.", error);
+          $("#unlock-error").textContent = error.message || "Could not verify the lock code.";
+        }
+      });
+      $("#lock-code-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const currentCode = $("#current-lock-code").value;
+        const newCode = $("#new-lock-code").value;
+        const confirmation = $("#confirm-lock-code").value;
+        if (!/^[0-9]{4,12}$/.test(currentCode) || !/^[0-9]{4,12}$/.test(newCode)) {
+          showToast("Lock codes must contain 4–12 digits.");
+          return;
+        }
+        try {
+          if (await hashLockCode(currentCode) !== lockCodeHash) {
+            showToast("Current lock code is incorrect.");
+            return;
+          }
+          if (newCode !== confirmation) {
+            showToast("The new lock codes do not match.");
+            return;
+          }
+          const previousHash = lockCodeHash;
+          lockCodeHash = await hashLockCode(newCode);
+          try {
+            localStorage.setItem(LOCK_CODE_KEY, lockCodeHash);
+          } catch (error) {
+            lockCodeHash = previousHash;
+            throw error;
+          }
+          queueRemoteSync();
+          $("#lock-code-form").reset();
+          showToast("Lock code changed. Syncing to the other app devices.");
+        } catch (error) {
+          console.error("Could not update the app lock code.", error);
+          showToast(error.message || "Could not save the new lock code.");
+        }
+      });
+      $("#lock-app").addEventListener("click", lockApp);
       $("#filters").addEventListener("click", (event) => {
         const button = event.target.closest("[data-category]");
         if (!button) return;
