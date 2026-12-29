@@ -97,7 +97,13 @@
     .product-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
     .product-top-actions { display: flex; align-items: center; gap: 4px; }
     .product-emoji { width: 52px; height: 52px; display: grid; place-items: center; overflow: hidden; border-radius: 11px; background: #f4f8f1; font-size: 24px; }
+    .product-photo-button { display: block; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; border-radius: inherit; background: transparent; cursor: zoom-in; }
+    .product-photo-button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
     .product-photo { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+    .image-viewer { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 24px; background: #101713ed; cursor: zoom-out; }
+    .image-viewer[hidden] { display: none; }
+    .image-viewer-photo { display: block; max-width: 94vw; max-height: 90vh; max-height: 90dvh; object-fit: contain; border-radius: 12px; box-shadow: 0 18px 70px #0008; }
+    .image-viewer-close { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; border: 1px solid #ffffff55; border-radius: 50%; background: #ffffff20; color: #fff; font-size: 28px; line-height: 1; }
     .stock-tag { padding: 4px 6px; border-radius: 6px; background: #f4f7f4; color: #879188; font-size: 9px; font-weight: 750; white-space: nowrap; }
     .remove-product { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: #fff1f0; color: #b42318; font-size: 16px; line-height: 1; }
     .remove-product:hover { background: #ffe0dd; }
@@ -431,6 +437,10 @@
     </form>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="image-viewer" id="image-viewer" role="dialog" aria-modal="true" aria-label="Enlarged product photo" hidden>
+    <button type="button" class="image-viewer-close" id="image-viewer-close" aria-label="Close enlarged photo">×</button>
+    <img class="image-viewer-photo" id="image-viewer-photo" alt="">
+  </div>
   <div id="receipt" aria-hidden="true"></div>
 
   <script>
@@ -464,6 +474,7 @@
       let selectedCategory = "All items";
       let sortAscending = true;
       let toastTimer;
+      let imageViewerTrigger = null;
       let lockCodeHash = DEFAULT_LOCK_CODE_HASH;
       const $ = (selector) => document.querySelector(selector);
       try {
@@ -527,6 +538,24 @@
         $("#unlock-error").textContent = "";
         $("#lock-screen").hidden = false;
         $("#unlock-code").focus();
+      }
+
+      function openImageViewer(image, trigger) {
+        const viewerImage = $("#image-viewer-photo");
+        viewerImage.src = image.src;
+        viewerImage.alt = image.alt;
+        imageViewerTrigger = trigger;
+        $("#image-viewer").hidden = false;
+        $("#image-viewer-close").focus();
+      }
+
+      function closeImageViewer() {
+        const viewer = $("#image-viewer");
+        if (viewer.hidden) return;
+        viewer.hidden = true;
+        $("#image-viewer-photo").removeAttribute("src");
+        if (imageViewerTrigger && imageViewerTrigger.isConnected) imageViewerTrigger.focus();
+        imageViewerTrigger = null;
       }
       try {
         localStorage.removeItem(LEGACY_STORE_KEY);
@@ -703,7 +732,7 @@
           const profit = Number(item.price) - cost;
           const margin = cost > 0 ? (profit / cost) * 100 : 0;
           const image = typeof item.image === "string" && item.image.startsWith("data:image/jpeg;base64,")
-            ? `<img class="product-photo" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}">`
+            ? `<button type="button" class="product-photo-button" data-view-image aria-label="Enlarge photo of ${escapeHTML(item.name)}"><img class="product-photo" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}"></button>`
             : escapeHTML(item.emoji || "📱");
           return `<article class="product-card">
             <div class="product-top"><div class="product-emoji">${image}</div><div class="product-top-actions"><span class="stock-tag">${unavailable ? "Out of stock" : `${Number(item.stock)} in stock`}</span><button type="button" class="remove-product" data-remove="${escapeHTML(item.id)}" aria-label="Remove ${escapeHTML(item.name)} from catalog" title="Remove from catalog">×</button></div></div>
@@ -1194,6 +1223,12 @@
         renderProducts();
       });
       $("#products").addEventListener("click", (event) => {
+        const imageButton = event.target.closest("[data-view-image]");
+        if (imageButton) {
+          const image = imageButton.querySelector("img");
+          if (image) openImageViewer(image, imageButton);
+          return;
+        }
         const removeButton = event.target.closest("[data-remove]");
         if (removeButton) {
           removeProduct(removeButton.dataset.remove);
@@ -1262,7 +1297,15 @@
         if (event.target === $("#add-modal")) closeModal();
       });
       document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !$("#image-viewer").hidden) {
+          closeImageViewer();
+          return;
+        }
         if (event.key === "Escape" && !$("#add-modal").hidden) closeModal();
+      });
+      $("#image-viewer-close").addEventListener("click", closeImageViewer);
+      $("#image-viewer").addEventListener("click", (event) => {
+        if (event.target === $("#image-viewer") || event.target === $("#image-viewer-photo")) closeImageViewer();
       });
       $("#product-form").addEventListener("submit", (event) => {
         event.preventDefault();
