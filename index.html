@@ -406,9 +406,9 @@
           <h3>Shared PIN access</h3>
           <p class="settings-note" id="account-email">Shared PIN access</p>
           <form id="device-name-form">
-            <div class="form-field"><label for="device-name">This device's name</label><input class="field-input" id="device-name" maxlength="60" required></div>
-            <p class="form-note">Choose a name such as “Front counter phone” so devices are easy to identify.</p>
-            <div class="modal-actions"><button type="submit" class="primary-btn">Save device name</button></div>
+            <div class="form-field"><label for="device-name">Your name</label><input class="field-input" id="device-name" maxlength="60" autocomplete="name" required></div>
+            <p class="form-note">This name is saved on this app and shown in Live devices.</p>
+            <div class="modal-actions"><button type="submit" class="primary-btn">Save name</button></div>
           </form>
           <div class="modal-actions settings-actions"><button type="button" class="secondary-btn" id="sign-out">Log out this device</button></div>
         </div>
@@ -482,6 +482,7 @@
       <img src="assets/ncl-logo.jpg" alt="NCL Solutions">
       <h1 id="lock-title">Log in to NCL Billing</h1>
       <p>Enter the shared PIN to open the live shop.</p>
+      <input class="field-input" id="unlock-name" type="text" maxlength="60" autocomplete="name" aria-label="Your name" placeholder="Your name" required>
       <input class="field-input" id="unlock-code" type="password" inputmode="numeric" pattern="[0-9]{4,12}" minlength="4" maxlength="12" autocomplete="current-password" aria-label="PIN" required>
       <p class="lock-error" id="unlock-error" role="alert"></p>
       <button type="submit" class="primary-btn" id="unlock-button">Log in</button>
@@ -774,7 +775,13 @@
         }
       }
 
-      async function startPinSession(pin) {
+      async function startPinSession(pin, displayName) {
+        const nextName = displayName.trim();
+        if (!nextName || nextName.length > 60) {
+          throw new Error("Enter your name (1–60 characters).");
+        }
+        deviceName = nextName;
+        localStorage.setItem(DEVICE_NAME_KEY, deviceName);
         const result = await pinGateway("login", {
           pin,
           device_id: deviceId,
@@ -822,6 +829,7 @@
       function lockApp() {
         $("#unlock-form").reset();
         $("#unlock-error").textContent = "";
+        $("#unlock-name").value = localStorage.getItem(DEVICE_NAME_KEY) || "";
         $("#lock-screen").hidden = false;
         $("#unlock-code").focus();
       }
@@ -1526,7 +1534,7 @@
         event.preventDefault();
         const nextName = $("#device-name").value.trim();
         if (!nextName || nextName.length > 60) {
-          showToast("Enter a device name between 1 and 60 characters.");
+          showToast("Enter your name (1–60 characters).");
           return;
         }
         const previousName = deviceName;
@@ -1547,7 +1555,7 @@
         const button = $("#unlock-button");
         button.disabled = true;
         try {
-          await startPinSession($("#unlock-code").value);
+          await startPinSession($("#unlock-code").value, $("#unlock-name").value);
         } catch (error) {
           console.error("Could not log in with the shared PIN.", error);
           $("#unlock-error").textContent = error.message || "Could not verify the shared PIN.";
@@ -1762,7 +1770,8 @@
       $("#export-history").addEventListener("click", exportHistoryCSV);
 
       render();
-      $("#unlock-code").focus();
+      $("#unlock-name").value = localStorage.getItem(DEVICE_NAME_KEY) || "";
+      $("#unlock-name").focus();
     })();
   </script>
 </body>
