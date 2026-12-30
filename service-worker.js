@@ -1,4 +1,4 @@
-const CACHE_NAME = "ncl-shop-billing-v23";
+const CACHE_NAME = "ncl-shop-billing-v24";
 const APP_FILES = [
   "./",
   "./index.html",

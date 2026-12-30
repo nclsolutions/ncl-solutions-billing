@@ -146,6 +146,13 @@
     .history-list { max-height: calc(100vh - 260px); max-height: calc(100dvh - 260px); overflow-y: auto; padding-right: 3px; }
     .history-empty { padding: 42px 15px; text-align: center; color: var(--muted); font-size: 12px; }
     .history-empty strong { display: block; margin-bottom: 4px; color: #536157; }
+    .customer-toolbar { display: grid; grid-template-columns: minmax(180px, 1fr) auto; gap: 10px; margin-bottom: 13px; }
+    .customer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .customer-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .customer-card-name { color: #3b493f; font-size: 13px; font-weight: 800; }
+    .customer-card-details { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .customer-card-actions { display: flex; gap: 6px; }
+    .customer-card-actions button { min-height: 34px; }
 
     .bill-panel { position: sticky; top: 18px; overflow: hidden; }
     .bill-header { padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
@@ -243,6 +250,8 @@
       .history-date-picker { grid-row: 2; width: 138px; }
       .history-actions { grid-row: 3; grid-column: 1/-1; }
       .history-list { max-height: none; }
+      .customer-list { grid-template-columns: 1fr; }
+      .customer-toolbar { grid-template-columns: 1fr; }
     }
     @media (max-width: 540px) {
       .workspace { padding-right: 12px; padding-left: 12px; }
@@ -297,6 +306,7 @@
       <nav aria-label="Main navigation">
         <button type="button" class="nav-item active" data-view="billing" aria-current="page"><span class="nav-icon">▦</span> Billing / POS</button>
         <button type="button" class="nav-item" data-view="history"><span class="nav-icon">◷</span> Sales history</button>
+        <button type="button" class="nav-item" data-view="customers"><span class="nav-icon">◎</span> Shops / Customers</button>
         <button type="button" class="nav-item" data-view="settings"><span class="nav-icon">⚙</span> Settings</button>
         <button type="button" class="nav-item" data-view="devices" id="devices-nav" hidden><span class="nav-icon">▣</span> Live devices</button>
       </nav>
@@ -381,6 +391,18 @@
         </aside>
       </div>
       </div>
+
+      <section class="history-panel" id="customers-view" aria-labelledby="customers-title" hidden>
+        <div class="section-heading">
+          <div><h2 id="customers-title">Shops / Customers</h2><div class="subheading">Saved shop details, synced across devices</div></div>
+          <button type="button" class="primary-btn" id="open-customer-modal">＋ Add shop</button>
+        </div>
+        <div class="customer-toolbar">
+          <input class="field-input" id="customer-search" type="search" placeholder="Search shop, contact or phone..." aria-label="Search saved shops">
+          <div class="history-summary" id="customer-summary"></div>
+        </div>
+        <div class="customer-list" id="customer-list-cards" aria-live="polite"></div>
+      </section>
 
       <section class="history-panel" id="history-view" aria-labelledby="history-title" hidden>
         <div class="section-heading">
@@ -476,6 +498,26 @@
         </div>
         <p class="form-note">Products and photos are synced across devices using the shared PIN.</p>
         <div class="modal-actions"><button type="button" class="secondary-btn" id="cancel-modal">Cancel</button><button type="submit" class="primary-btn" id="save-product">Save product</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="customer-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="customer-modal-title">
+      <div class="modal-head">
+        <div><h2 id="customer-modal-title">Add shop</h2><div class="subheading">Save customer details for future bills</div></div>
+        <button type="button" class="close-btn" id="close-customer-modal" aria-label="Close">×</button>
+      </div>
+      <form id="customer-form">
+        <input type="hidden" id="customer-edit-id">
+        <div class="form-grid">
+          <div class="form-field full"><label for="customer-shop-name">Shop name</label><input class="field-input" id="customer-shop-name" maxlength="70" required placeholder="Shop name"></div>
+          <div class="form-field full"><label for="customer-contact-name">Contact person</label><input class="field-input" id="customer-contact-name" maxlength="60" placeholder="Contact person (optional)"></div>
+          <div class="form-field full"><label for="customer-phone">WhatsApp / phone number</label><input class="field-input" id="customer-phone" type="tel" inputmode="tel" maxlength="20" placeholder="+94 77 123 4567"></div>
+        </div>
+        <div class="modal-actions" style="margin-top:16px">
+          <button type="button" class="secondary-btn" id="cancel-customer-modal">Cancel</button>
+          <button type="submit" class="primary-btn">Save shop</button>
+        </div>
       </form>
     </section>
   </div>
@@ -930,6 +972,115 @@
           .join("");
       }
 
+      function renderCustomers() {
+        const search = ($("#customer-search")?.value || "").trim().toLowerCase();
+        const visible = customers
+          .slice()
+          .sort((a, b) => (a.shopName || "").localeCompare(b.shopName || ""))
+          .filter((customer) => {
+            if (!search) return true;
+            return [customer.shopName, customer.contactName, customer.phone]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase()
+              .includes(search);
+          });
+        $("#customer-summary").textContent = `${visible.length} shop${visible.length === 1 ? "" : "s"}`;
+        $("#customer-list-cards").innerHTML = visible.length ? visible.map((customer) => {
+          const details = [customer.contactName, customer.phone].filter(Boolean).join(" · ");
+          return `<article class="customer-card">
+            <div>
+              <div class="customer-card-name">${escapeHTML(customer.shopName || "Unnamed shop")}</div>
+              ${details ? `<div class="customer-card-details">${escapeHTML(details)}</div>` : `<div class="customer-card-details">No contact details recorded</div>`}
+            </div>
+            <div class="customer-card-actions">
+              <button type="button" class="primary-btn" data-start-customer="${escapeHTML(customer.id)}">New bill</button>
+              <button type="button" class="secondary-btn" data-edit-customer="${escapeHTML(customer.id)}">Edit</button>
+              <button type="button" class="secondary-btn" data-delete-customer="${escapeHTML(customer.id)}">Delete</button>
+            </div>
+          </article>`;
+        }).join("") : `<div class="history-empty"><strong>No saved shops found</strong>Add a shop or complete a bill to save its details.</div>`;
+      }
+
+      function openCustomerModal(customer) {
+        $("#customer-modal-title").textContent = customer ? "Edit shop" : "Add shop";
+        $("#customer-edit-id").value = customer?.id || "";
+        $("#customer-shop-name").value = customer?.shopName || "";
+        $("#customer-contact-name").value = customer?.contactName || "";
+        $("#customer-phone").value = customer?.phone || "";
+        $("#customer-modal").hidden = false;
+        $("#customer-shop-name").focus();
+      }
+
+      function closeCustomerModal() {
+        $("#customer-modal").hidden = true;
+        $("#customer-form").reset();
+        $("#customer-edit-id").value = "";
+      }
+
+      function saveCustomerFromForm(event) {
+        event.preventDefault();
+        const id = $("#customer-edit-id").value;
+        const customer = {
+          id: id || "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          shopName: $("#customer-shop-name").value.trim(),
+          contactName: $("#customer-contact-name").value.trim(),
+          phone: $("#customer-phone").value.trim()
+        };
+        if (!customer.shopName) {
+          showToast("Enter the shop name.");
+          return;
+        }
+        const phoneKey = customer.phone.replace(/\D/g, "");
+        const duplicate = customers.find((saved) =>
+          saved.id !== id &&
+          ((customer.shopName && saved.shopName.toLowerCase() === customer.shopName.toLowerCase()) ||
+           (phoneKey && saved.phone && saved.phone.replace(/\D/g, "") === phoneKey))
+        );
+        if (duplicate) {
+          showToast("A shop with this name or phone number already exists.");
+          return;
+        }
+        const previousCustomers = customers.map((saved) => ({ ...saved }));
+        const existingIndex = customers.findIndex((saved) => saved.id === id);
+        if (existingIndex >= 0) customers[existingIndex] = customer;
+        else customers.push(customer);
+        if (!save()) {
+          customers = previousCustomers;
+          render();
+          return;
+        }
+        closeCustomerModal();
+        render();
+        showToast(`Shop ${customer.shopName} saved.`);
+      }
+
+      function deleteSavedCustomer(id) {
+        const customer = customers.find((saved) => saved.id === id);
+        if (!customer) return;
+        if (!window.confirm(`Delete saved shop "${customer.shopName}"?`)) return;
+        const previousCustomers = customers.map((saved) => ({ ...saved }));
+        customers = customers.filter((saved) => saved.id !== id);
+        if (!save()) {
+          customers = previousCustomers;
+          render();
+          return;
+        }
+        render();
+        showToast(`${customer.shopName} removed from saved shops.`);
+      }
+
+      function startBillForCustomer(id) {
+        const customer = customers.find((saved) => saved.id === id);
+        if (!customer) return;
+        $("#shop-name").value = customer.shopName || "";
+        $("#contact-name").value = customer.contactName || "";
+        $("#whatsapp-number").value = customer.phone || "";
+        showView("billing");
+        $("#search").focus();
+        showToast(`Billing for ${customer.shopName || "saved shop"}.`);
+      }
+
       function rememberCustomer(customer) {
         if (!customer.shopName && !customer.phone) return;
         const key = customer.phone.replace(/\D/g, "") || customer.shopName.toLowerCase();
@@ -1109,13 +1260,16 @@
 
       function showView(view) {
         const historyActive = view === "history";
+        const customersActive = view === "customers";
         const settingsActive = view === "settings";
         let devicesActive = view === "devices";
-        $("#billing-view").hidden = historyActive || settingsActive || devicesActive;
+        $("#billing-view").hidden = historyActive || customersActive || settingsActive || devicesActive;
         $("#history-view").hidden = !historyActive;
+        $("#customers-view").hidden = !customersActive;
         $("#settings-view").hidden = !settingsActive;
         $("#devices-view").hidden = !devicesActive;
         $("#workspace-title").textContent = historyActive ? "Sales history"
+          : customersActive ? "Shops / Customers"
           : settingsActive ? "Settings" : devicesActive ? "Live devices" : "Billing desk";
         document.querySelectorAll("[data-view]").forEach((button) => {
           const active = button.dataset.view === view;
@@ -1124,6 +1278,7 @@
           else button.removeAttribute("aria-current");
         });
         if (historyActive) renderHistory();
+        if (customersActive) renderCustomers();
         if (devicesActive) loadLiveDevices();
       }
 
@@ -1198,6 +1353,7 @@
 
       function render() {
         renderCustomerOptions();
+        renderCustomers();
         renderFilters();
         renderProducts();
         renderCart();
@@ -1720,12 +1876,36 @@
       $("#add-modal").addEventListener("click", (event) => {
         if (event.target === $("#add-modal")) closeModal();
       });
+      $("#open-customer-modal").addEventListener("click", () => openCustomerModal());
+      $("#close-customer-modal").addEventListener("click", closeCustomerModal);
+      $("#cancel-customer-modal").addEventListener("click", closeCustomerModal);
+      $("#customer-modal").addEventListener("click", (event) => {
+        if (event.target === $("#customer-modal")) closeCustomerModal();
+      });
+      $("#customer-form").addEventListener("submit", saveCustomerFromForm);
+      $("#customer-search").addEventListener("input", renderCustomers);
+      $("#customer-list-cards").addEventListener("click", (event) => {
+        const startButton = event.target.closest("[data-start-customer]");
+        if (startButton) {
+          startBillForCustomer(startButton.dataset.startCustomer);
+          return;
+        }
+        const editButton = event.target.closest("[data-edit-customer]");
+        if (editButton) {
+          const customer = customers.find((saved) => saved.id === editButton.dataset.editCustomer);
+          if (customer) openCustomerModal(customer);
+          return;
+        }
+        const deleteButton = event.target.closest("[data-delete-customer]");
+        if (deleteButton) deleteSavedCustomer(deleteButton.dataset.deleteCustomer);
+      });
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !$("#image-viewer").hidden) {
           closeImageViewer();
           return;
         }
         if (event.key === "Escape" && !$("#add-modal").hidden) closeModal();
+        if (event.key === "Escape" && !$("#customer-modal").hidden) closeCustomerModal();
       });
       $("#image-viewer-close").addEventListener("click", closeImageViewer);
       $("#image-viewer").addEventListener("click", (event) => {
