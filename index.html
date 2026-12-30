@@ -132,6 +132,8 @@
     .history-bill-number { font-size: 12px; font-weight: 800; }
     .history-date { margin-top: 3px; color: var(--muted); font-size: 10px; }
     .history-total { white-space: nowrap; font-size: 13px; font-weight: 850; }
+    .history-delete-btn { width: 28px; height: 28px; margin-left: 7px; padding: 0; border: 1px solid #ffd8d5; border-radius: 8px; background: #fff5f4; color: #b42318; font-size: 15px; line-height: 1; }
+    .history-delete-btn:hover { border-color: #efaaa4; background: #ffe8e6; }
     .history-customer { margin-top: 10px; color: #526056; font-size: 11px; font-weight: 700; }
     .history-customer-details { margin-top: 2px; color: var(--muted); font-size: 10px; }
     .history-items { display: grid; gap: 5px; margin: 10px 0 0; padding: 10px 0 0 17px; border-top: 1px solid var(--line); color: #67746a; font-size: 10px; }
@@ -887,7 +889,18 @@
         return sum + (item ? item.price * quantity : 0);
       }, 0);
       const cartCount = () => Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
-      const currentBillNumber = () => "NCL-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(sales.length + 1).padStart(3, "0");
+      const currentBillNumber = () => {
+        const dateCode = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+        const prefix = `NCL-${dateCode}-`;
+        let highest = 0;
+        sales.forEach((sale) => {
+          const billNumber = String(sale.billNumber || "");
+          if (!billNumber.startsWith(prefix)) return;
+          const suffix = Number(billNumber.slice(prefix.length));
+          if (Number.isSafeInteger(suffix) && suffix > highest) highest = suffix;
+        });
+        return prefix + String(highest + 1).padStart(3, "0");
+      };
       function updatePricePreview() {
         const cost = Number($("#item-cost").value);
         const price = Number($("#item-price").value);
@@ -1013,12 +1026,48 @@
           const customerDetails = [customer.contactName, customer.phone].filter(Boolean).join(" · ");
           const items = Array.isArray(sale.items) ? sale.items : [];
           return `<article class="history-card">
-            <div class="history-card-header"><div><div class="history-bill-number">${escapeHTML(sale.billNumber || "Completed bill")}</div><div class="history-date">${escapeHTML(dateLabel)}</div></div><div class="history-total">${money(sale.total)}</div></div>
+            <div class="history-card-header">
+              <div><div class="history-bill-number">${escapeHTML(sale.billNumber || "Completed bill")}</div><div class="history-date">${escapeHTML(dateLabel)}</div></div>
+              <div style="display:flex;align-items:center"><div class="history-total">${money(sale.total)}</div><button type="button" class="history-delete-btn" data-delete-sale="${escapeHTML(sale.billNumber || "")}" data-delete-created="${escapeHTML(sale.createdAt || "")}" aria-label="Delete bill ${escapeHTML(sale.billNumber || "")}" title="Delete bill and restore stock">×</button></div>
+            </div>
             <div class="history-customer">${escapeHTML(customer.shopName || "Shop not recorded")}</div>
             ${customerDetails ? `<div class="history-customer-details">${escapeHTML(customerDetails)}</div>` : ""}
             ${items.length ? `<ul class="history-items">${items.map((item) => `<li>${escapeHTML(item.name || "Item")} — ${Number(item.quantity) || 0} × ${money(item.price)}</li>`).join("")}</ul>` : ""}
           </article>`;
         }).join("") : `<div class="history-empty"><strong>No completed bills yet</strong>Completed sales will appear here.</div>`;
+      }
+
+      function deleteHistorySale(billNumber, createdAt) {
+        const saleIndex = sales.findIndex((sale) =>
+          (sale.billNumber || "") === billNumber &&
+          (sale.createdAt || "") === createdAt
+        );
+        if (saleIndex < 0) {
+          showToast("This bill could not be found.");
+          return;
+        }
+        const sale = sales[saleIndex];
+        if (!window.confirm(`Delete bill ${billNumber || "this bill"}?\nThe sold quantities will be restored to stock.`)) return;
+
+        const previousSales = sales.map((entry) => ({ ...entry }));
+        const previousProducts = products.map((product) => ({ ...product }));
+        const restoredItems = Array.isArray(sale.items) ? sale.items : [];
+        restoredItems.forEach((soldItem) => {
+          const quantity = Number(soldItem.quantity) || 0;
+          if (quantity < 1) return;
+          const product = products.find((item) => item.name === soldItem.name);
+          if (product) product.stock = (Number(product.stock) || 0) + quantity;
+        });
+        sales.splice(saleIndex, 1);
+
+        if (!save()) {
+          sales = previousSales;
+          products = previousProducts;
+          render();
+          return;
+        }
+        render();
+        showToast(`Bill ${billNumber || "deleted"} removed and stock restored.`);
       }
 
       function exportHistoryCSV() {
@@ -1766,6 +1815,11 @@
           });
           renderHistory();
         });
+      });
+      $("#history-list").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-delete-sale]");
+        if (!button) return;
+        deleteHistorySale(button.dataset.deleteSale, button.dataset.deleteCreated);
       });
       $("#export-history").addEventListener("click", exportHistoryCSV);
 
